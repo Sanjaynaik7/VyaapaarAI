@@ -1,0 +1,14 @@
+{
+  "name": "vyapaari-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VyapaarAI – Agentic AI Operations Copilot for Indian Micro and Small Businesses",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start:backend": "npm --prefix backend start",
+    "build:frontend": "npm --prefix frontend run build",
+    "seed": "npm --prefix backend run seed",
+    "test": "npm --prefix backend test"
+  }
+}

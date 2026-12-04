@@ -1025,6 +1025,23 @@ export async function seedIfEmpty() {
   }
 
   console.log('[Seed] Demo data seeded successfully for ABC Mobile Store, Fashion Hub, and Fresh Mart.');
+
+  // Trigger RAG sync to generate embeddings
+  try {
+    const { syncBusinessRAGIndex } = await import('../services/ragService.js');
+    console.log('[Seed] Syncing RAG index (generating embeddings)...');
+    const businessIds = ['abc-mobile-store', 'fashion-hub', 'fresh-mart'];
+    for (const businessId of businessIds) {
+      const result = await syncBusinessRAGIndex(businessId, { forceReembed: false });
+      console.log(`[Seed] ${businessId}: synced=${result.syncedCount}, embedded=${result.embeddedNowCount}`);
+      if (result.embeddingError) {
+        console.error(`[Seed] ${businessId} embedding error:`, result.embeddingError);
+      }
+    }
+  } catch (ragErr) {
+    console.warn('[Seed] RAG sync failed (continuing):', ragErr.message);
+  }
+
   return { seeded: true, message: 'Seeded 3 businesses, 7 categories, 16 products, and sample workflows.' };
 }
 

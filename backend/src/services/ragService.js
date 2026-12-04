@@ -8,6 +8,7 @@ import { AIActivity } from '../models/AIActivity.js';
 import { getDbStatus } from '../config/db.js';
 import { generateEmbedding, getAIConfigStatus } from '../agents/aiClient.js';
 import { SalesRecord } from '../models/SalesRecord.js';
+import { HistoricalSale } from '../models/HistoricalSale.js';
 
 export function getVectorIndexName() {
   return process.env.MONGODB_VECTOR_INDEX || 'business_documents_vector_index';
@@ -48,18 +49,19 @@ function formatDate(d) {
  * and converts them into searchable text documents for RAG.
  */
 export async function buildBusinessDocumentsFromDB(businessId) {
-  const [products, orders, quotations, enquiries, activities, salesRecords] = await Promise.all([
+  const [products, orders, quotations, enquiries, activities, salesRecords, historicalSales] = await Promise.all([
     Product.find({ businessId }).lean(),
     Order.find({ businessId }).sort({ createdAt: -1 }).limit(100).lean(),
     Quotation.find({ businessId }).sort({ createdAt: -1 }).limit(100).lean(),
     Enquiry.find({ businessId }).sort({ createdAt: -1 }).limit(100).lean(),
     AIActivity.find({ businessId }).sort({ createdAt: -1 }).limit(30).lean(),
     SalesRecord.find({ businessId }).sort({ saleDate: -1 }).limit(5000).lean(),
+    HistoricalSale.find({ businessId }).sort({ saleDate: -1 }).limit(5000).lean(),
   ]);
 
   const docs = [];
 
-  // Historical sales records
+  // Historical sales records (from SalesRecord - legacy)
   for (const sale of salesRecords) {
     const content = [
       `Historical Sales Record: ${sale.productName}`,
@@ -80,6 +82,50 @@ export async function buildBusinessDocumentsFromDB(businessId) {
         quantity: sale.quantity,
         unitPrice: sale.unitPrice,
         totalAmount: sale.totalAmount,
+        recordDate: formatDate(sale.saleDate),
+      },
+    });
+  }
+
+  // Enhanced historical sales records (from HistoricalSale - new multi-store with profit tracking)
+  for (const sale of historicalSales) {
+    const content = [
+      `Historical Sales Record: ${sale.productName}`,
+      `Store: ${sale.storeId || 'main'}`,
+      `SKU: ${sale.sku || 'N/A'}`,
+      `Category: ${sale.productCategory || 'N/A'}`,
+      `Sale Date: ${formatDate(sale.saleDate)}`,
+      `Quantity Sold: ${sale.quantity}`,
+      `Unit Price: ₹${sale.unitPrice}`,
+      `Purchase Cost: ₹${sale.purchaseCost || 0}`,
+      `Total Revenue: ₹${sale.totalAmount}`,
+      `Total Cost: ₹${sale.totalCost || 0}`,
+      `Gross Profit: ₹${Math.round((sale.totalAmount - (sale.totalCost || 0)) * 100) / 100}`,
+      `Customer: ${sale.customerName || 'Walk-in'}`,
+      `Customer Type: ${sale.customerCategory || 'N/A'}`,
+      sale.notes ? `Notes: ${sale.notes}` : '',
+    ].filter(Boolean).join(' | ');
+
+    docs.push({
+      businessId,
+      sourceType: 'historical_sale',
+      sourceId: sale._id.toString(),
+      title: `Historical Sale: ${sale.productName} (${formatDate(sale.saleDate)}) - ${sale.storeId || 'main'}`,
+      content,
+      metadata: {
+        productName: sale.productName,
+        sku: sale.sku,
+        productCategory: sale.productCategory,
+        storeId: sale.storeId || 'main',
+        quantity: sale.quantity,
+        unitPrice: sale.unitPrice,
+        purchaseCost: sale.purchaseCost || 0,
+        totalAmount: sale.totalAmount,
+        totalCost: sale.totalCost || 0,
+        grossProfit: Math.round((sale.totalAmount - (sale.totalCost || 0)) * 100) / 100,
+        customerName: sale.customerName || '',
+        customerCategory: sale.customerCategory || '',
+        source: sale.source,
         recordDate: formatDate(sale.saleDate),
       },
     });

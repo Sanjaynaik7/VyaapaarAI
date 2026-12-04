@@ -1,0 +1,7 @@
+date,product_name,sku,quantity,unit_price,purchase_cost,customer_name,customer_phone,customer_category,store_id,notes
+2024-01-15,Wireless Earphones,ABC-EAR-01,10,500,300,Rahul Verma,+91 98111 55443,Walk-in,main,Walk-in customer
+2024-01-16,USB-C 65W Fast Charger,ABC-CHG-02,5,799,450,Priya Sharma,+91 98222 66554,Online,main,
+2024-01-17,Tempered Glass Screen Guard,ABC-GLS-04,20,199,80,,,,main,Bulk order
+2024-02-10,Wireless Earphones,ABC-EAR-01,8,500,300,Amit Singh,+91 99888 77665,Walk-in,main,Repeat customer
+2024-02-15,Portable Bluetooth Speaker,ABC-SPK-05,3,1499,800,Neha Gupta,+91 98777 66554,Online,main,
+2024-03-01,Neckband Wireless Pro,ABC-NCK-06,12,650,350,Rohit Sharma,+91 97666 55443,Walk-in,main,Festival sale

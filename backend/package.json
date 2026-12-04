@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/seed/seedData.js",
+    "seed:demoRAG": "node src/seed/demoRAGData.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

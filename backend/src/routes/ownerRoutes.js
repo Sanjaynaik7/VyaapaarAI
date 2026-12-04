@@ -32,6 +32,7 @@ import {
 } from '../services/inventoryIntelligenceService.js';
 import { getExperienceBasedBusinessAdvice } from '../services/businessAdvisorService.js';
 import { getRAGSystemStatus, syncBusinessRAGIndex } from '../services/ragService.js';
+import { HistoricalSale } from '../models/HistoricalSale.js';
 
 const router = express.Router();
 // Sales file upload configuration
@@ -940,5 +941,729 @@ router.put('/settings', async (req, res, next) => {
     next(err);
   }
 });
+
+// ============================================================
+// Historical Sales Data API (Owner-only, Business-scoped)
+// ============================================================
+
+// Validation schema for single historical sale
+const historicalSaleSchema = z.object({
+  productId: z.string().min(1, 'productId is required'),
+  quantity: z.coerce.number().int().min(1, 'quantity must be at least 1'),
+  unitPrice: z.coerce.number().min(0, 'unitPrice must be >= 0'),
+  purchaseCost: z.coerce.number().min(0, 'purchaseCost must be >= 0').optional().default(0),
+  saleDate: z.coerce.date().refine((d) => !isNaN(d.getTime()) && d <= new Date(), {
+    message: 'saleDate must be a valid date not in the future',
+  }),
+  customerName: z.string().trim().max(100).optional().default(''),
+  customerPhone: z.string().trim().max(30).optional().default(''),
+  customerCategory: z.string().trim().max(50).optional().default(''),
+  notes: z.string().trim().max(500).optional().default(''),
+  source: z.enum(['manual', 'csv', 'pos']).optional().default('manual'),
+  storeId: z.string().trim().max(50).optional().default('main'),
+});
+
+// POST /api/owner/historical-sales - Create single historical sale record
+router.post('/historical-sales', async (req, res, next) => {
+  try {
+    const parsed = historicalSaleSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Invalid historical sale data.', details: parsed.error.flatten() });
+    }
+
+    const { productId, quantity, unitPrice, purchaseCost, saleDate, customerName, customerPhone, customerCategory, notes, source, storeId } = parsed.data;
+
+    // Verify product belongs to this business
+    const product = await Product.findOne({ _id: productId, businessId: req.businessId });
+    if (!product) {
+      return res.status(404).json({ error: 'Product not found for your business.' });
+    }
+
+    const totalAmount = Math.round(quantity * unitPrice * 100) / 100;
+    const totalCost = purchaseCost ? Math.round(purchaseCost * quantity * 100) / 100 : 0;
+
+    const sale = await HistoricalSale.create({
+      businessId: req.businessId,
+      storeId: storeId || 'main',
+      productId,
+      productName: product.name,
+      sku: product.sku,
+      productCategory: product.category,
+      quantity,
+      unitPrice,
+      purchaseCost: purchaseCost || 0,
+      totalAmount,
+      totalCost,
+      saleDate,
+      customerName,
+      customerPhone,
+      customerCategory,
+      source,
+      notes,
+      createdBy: req.user._id,
+    });
+
+    // Trigger RAG sync in background (non-blocking)
+    syncBusinessRAGIndex(req.businessId).catch((err) =>
+      console.error('[HistoricalSale] RAG sync failed:', err.message)
+    );
+
+    await logAIActivity({
+      businessId: req.businessId,
+      agentName: 'Business Owner',
+      eventType: 'historical_sale_created',
+      title: `Historical sale added: ${product.name} (${quantity} x ₹${unitPrice})`,
+      description: `Manual entry for ${formatDate(saleDate)}. Total: ₹${totalAmount}.`,
+      severity: 'info',
+      isDemoMode: getAIConfigStatus().isDemoMode,
+    });
+
+    res.status(201).json({ sale });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ error: 'Duplicate historical sale record detected.' });
+    }
+    next(err);
+  }
+});
+
+// POST /api/owner/historical-sales/bulk - Bulk import via CSV or Excel
+router.post('/historical-sales/bulk', salesUpload.single('file'), async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Please select a CSV or Excel file.' });
+    }
+
+    const allowedExtensions = /\.(csv|xlsx|xls)$/i;
+    if (!req.file.originalname.match(allowedExtensions)) {
+      return res.status(400).json({ error: 'Only CSV and Excel (.xlsx, .xls) files are allowed for bulk import.' });
+    }
+
+    const businessId = req.businessId;
+
+    // Parse file from memory (supports both CSV and Excel)
+    const workbook = XLSX.read(req.file.buffer, {
+      type: 'buffer',
+      cellDates: true,
+    });
+
+    const firstSheetName = workbook.SheetNames[0];
+    if (!firstSheetName) {
+      return res.status(400).json({ error: 'The uploaded file does not contain a worksheet.' });
+    }
+
+    const worksheet = workbook.Sheets[firstSheetName];
+    const rows = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false });
+
+    if (!rows.length) {
+      return res.status(400).json({ error: 'The uploaded file contains no sales records.' });
+    }
+
+    // Normalize column names
+    const normalizeKey = (key) =>
+      String(key).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    // Load products for this business for validation
+    const products = await Product.find({ businessId, isActive: true }).lean();
+    const productMap = new Map();
+    for (const p of products) {
+      productMap.set(p.name.toLowerCase().trim(), p);
+      if (p.sku) productMap.set(p.sku.toLowerCase().trim(), p);
+    }
+
+    const validRecords = [];
+    const errors = [];
+
+    rows.forEach((row, index) => {
+      const rowNum = index + 2; // 1-based, accounting for header
+      const normalizedRow = {};
+      for (const [key, value] of Object.entries(row)) {
+        normalizedRow[normalizeKey(key)] = value;
+      }
+
+      // Required fields - support multiple column name variations
+      const productName =
+        normalizedRow.productname ||
+        normalizedRow.product ||
+        normalizedRow.itemname ||
+        normalizedRow.item;
+
+      const sku = normalizedRow.sku || normalizedRow.productid || normalizedRow.product_id || '';
+
+      const quantity = Number(normalizedRow.quantity ?? normalizedRow.qty ?? '');
+      const unitPrice = Number(normalizedRow.unitprice ?? normalizedRow.price ?? normalizedRow.sellingprice ?? '');
+      const purchaseCost = Number(normalizedRow.purchasecost ?? normalizedRow.cost ?? normalizedRow.purchase_cost ?? 0);
+      const rawDate = normalizedRow.saledate || normalizedRow.date || normalizedRow.transactiondate;
+
+      // Optional fields
+      const customerName = normalizedRow.customername || normalizedRow.customern || normalizedRow.clientname || '';
+      const customerPhone = normalizedRow.customerphone || normalizedRow.customerph || normalizedRow.phone || '';
+      const customerCategory = normalizedRow.customercategory || normalizedRow.customertype || normalizedRow.clientcategory || '';
+      const storeId = normalizedRow.storeid || normalizedRow.store || normalizedRow.store_id || 'main';
+      const notes = normalizedRow.notes || normalizedRow.note || normalizedRow.remarks || '';
+
+      // Validate required fields
+      if (!productName && !sku) {
+        errors.push({ row: rowNum, field: 'product_name', message: 'Missing required field: product_name or sku' });
+        return;
+      }
+      if (!Number.isFinite(quantity) || quantity < 1) {
+        errors.push({ row: rowNum, field: 'quantity', message: 'Invalid or missing quantity (must be >= 1)' });
+        return;
+      }
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        errors.push({ row: rowNum, field: 'unit_price', message: 'Invalid or missing unit_price (must be >= 0)' });
+        return;
+      }
+      if (!Number.isFinite(purchaseCost) || purchaseCost < 0) {
+        errors.push({ row: rowNum, field: 'purchase_cost', message: 'Invalid purchase_cost (must be >= 0)' });
+        return;
+      }
+      if (!rawDate) {
+        errors.push({ row: rowNum, field: 'sale_date', message: 'Missing required field: sale_date' });
+        return;
+      }
+
+      // Parse date - accept YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY
+      let saleDate;
+      const dateStr = String(rawDate).trim();
+      const isoMatch = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const dmyMatch = dateStr.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/);
+      if (isoMatch) {
+        saleDate = new Date(`${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`);
+      } else if (dmyMatch) {
+        saleDate = new Date(`${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`);
+      } else {
+        saleDate = new Date(dateStr); // fallback
+      }
+
+      if (!saleDate || Number.isNaN(saleDate.getTime()) || saleDate > new Date()) {
+        errors.push({ row: rowNum, field: 'sale_date', message: 'Invalid sale_date format or future date. Use YYYY-MM-DD or DD/MM/YYYY.' });
+        return;
+      }
+
+      // Find matching product - by SKU first, then by name
+      let product = null;
+      if (sku) {
+        product = productMap.get(String(sku).toLowerCase().trim());
+      }
+      if (!product && productName) {
+        product = productMap.get(String(productName).toLowerCase().trim());
+      }
+      if (!product) {
+        errors.push({ row: rowNum, field: 'product_name', message: `Product not found in your business catalog: "${sku || productName}"` });
+        return;
+      }
+
+      const totalAmount = Math.round(quantity * unitPrice * 100) / 100;
+      const totalCost = purchaseCost > 0 ? Math.round(purchaseCost * quantity * 100) / 100 : 0;
+
+      validRecords.push({
+        businessId,
+        storeId: String(storeId).trim() || 'main',
+        productId: product._id,
+        productName: product.name,
+        sku: product.sku,
+        productCategory: product.category,
+        quantity,
+        unitPrice,
+        purchaseCost,
+        totalAmount,
+        totalCost,
+        saleDate,
+        customerName: String(customerName).trim(),
+        customerPhone: String(customerPhone).trim(),
+        customerCategory: String(customerCategory).trim(),
+        notes: String(notes).trim(),
+        source: 'csv',
+        createdBy: req.user._id,
+      });
+    });
+
+    if (!validRecords.length) {
+      return res.status(400).json({
+        error: 'No valid sales records found in the file.',
+        importedCount: 0,
+        failedCount: errors.length,
+        errors: errors.slice(0, 100),
+      });
+    }
+
+    // Transactional insert - all or nothing
+    let insertedRecords = [];
+    try {
+      insertedRecords = await HistoricalSale.insertMany(validRecords, { ordered: true });
+    } catch (insertErr) {
+      // Check for duplicates
+      if (insertErr.code === 11000) {
+        errors.push({ row: 'batch', field: '_id', message: 'Duplicate records detected. Import aborted.' });
+      } else {
+        errors.push({ row: 'batch', field: '_id', message: insertErr.message });
+      }
+      return res.status(400).json({
+        error: 'Bulk import failed.',
+        importedCount: 0,
+        failedCount: validRecords.length,
+        errors: errors.slice(0, 100),
+      });
+    }
+
+    // Trigger RAG sync in background
+    syncBusinessRAGIndex(businessId).catch((err) =>
+      console.error('[HistoricalSale Bulk] RAG sync failed:', err.message)
+    );
+
+    await logAIActivity({
+      businessId,
+      agentName: 'Business Owner',
+      eventType: 'historical_sales_bulk_imported',
+      title: `Bulk historical sales import: ${insertedRecords.length} records`,
+      description: `${req.file.originalname} import completed. ${errors.length} rows had errors.`,
+      severity: errors.length > 0 ? 'warning' : 'success',
+      isDemoMode: getAIConfigStatus().isDemoMode,
+    });
+
+    res.status(201).json({
+      message: 'Historical sales imported successfully.',
+      importedCount: insertedRecords.length,
+      failedCount: errors.length,
+      errors: errors.slice(0, 100),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/owner/historical-sales - List historical sales (paginated, filterable)
+router.get('/historical-sales', async (req, res, next) => {
+  try {
+    const businessId = req.businessId;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const skip = (page - 1) * limit;
+
+    const filter = { businessId };
+
+    // Date range filter
+    if (req.query.startDate || req.query.endDate) {
+      filter.saleDate = {};
+      if (req.query.startDate) filter.saleDate.$gte = new Date(req.query.startDate);
+      if (req.query.endDate) filter.saleDate.$lte = new Date(req.query.endDate);
+    }
+
+    // Product filter
+    if (req.query.productId) {
+      filter.productId = req.query.productId;
+    }
+
+    // Store filter
+    if (req.query.storeId) {
+      filter.storeId = req.query.storeId;
+    }
+
+    // Category filter
+    if (req.query.category) {
+      filter.productCategory = req.query.category;
+    }
+
+    // Source filter
+    if (req.query.source && ['manual', 'csv', 'pos'].includes(req.query.source)) {
+      filter.source = req.query.source;
+    }
+
+    const [sales, total] = await Promise.all([
+      HistoricalSale.find(filter)
+        .sort({ saleDate: -1, createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      HistoricalSale.countDocuments(filter),
+    ]);
+
+    res.json({
+      sales,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNext: page < Math.ceil(total / limit),
+        hasPrev: page > 1,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/owner/historical-sales/stats - Summary statistics for the business
+router.get('/historical-sales/stats', async (req, res, next) => {
+  try {
+    const businessId = req.businessId;
+
+    const stats = await HistoricalSale.aggregate([
+      { $match: { businessId } },
+      {
+        $group: {
+          _id: null,
+          totalRecords: { $sum: 1 },
+          totalQuantity: { $sum: '$quantity' },
+          totalRevenue: { $sum: '$totalAmount' },
+          totalCost: { $sum: '$totalCost' },
+          avgOrderValue: { $avg: '$totalAmount' },
+          uniqueProducts: { $addToSet: '$productId' },
+          uniqueStores: { $addToSet: '$storeId' },
+          uniqueCategories: { $addToSet: '$productCategory' },
+          dateRange: { $push: '$saleDate' },
+          sources: { $push: '$source' },
+        },
+      },
+    ]);
+
+    let result = {
+      totalRecords: 0,
+      totalQuantity: 0,
+      totalRevenue: 0,
+      totalCost: 0,
+      grossProfit: 0,
+      profitMargin: 0,
+      avgOrderValue: 0,
+      uniqueProductsCount: 0,
+      uniqueStoresCount: 0,
+      uniqueCategoriesCount: 0,
+      earliestDate: null,
+      latestDate: null,
+      sourceBreakdown: { manual: 0, csv: 0, pos: 0 },
+    };
+
+    if (stats.length > 0) {
+      const s = stats[0];
+      const dates = s.dateRange.filter((d) => d).sort((a, b) => a - b);
+      const grossProfit = Math.round((s.totalRevenue - s.totalCost) * 100) / 100;
+      const profitMargin = s.totalRevenue > 0 ? Math.round((grossProfit / s.totalRevenue) * 10000) / 100 : 0;
+      result = {
+        totalRecords: s.totalRecords,
+        totalQuantity: s.totalQuantity,
+        totalRevenue: Math.round(s.totalRevenue * 100) / 100,
+        totalCost: Math.round(s.totalCost * 100) / 100,
+        grossProfit,
+        profitMargin,
+        avgOrderValue: Math.round((s.avgOrderValue || 0) * 100) / 100,
+        uniqueProductsCount: s.uniqueProducts.length,
+        uniqueStoresCount: s.uniqueStores.length,
+        uniqueCategoriesCount: s.uniqueCategories.length,
+        earliestDate: dates.length > 0 ? dates[0] : null,
+        latestDate: dates.length > 0 ? dates[dates.length - 1] : null,
+        sourceBreakdown: s.sources.reduce((acc, src) => {
+          acc[src] = (acc[src] || 0) + 1;
+          return acc;
+        }, { manual: 0, csv: 0, pos: 0 }),
+      };
+    }
+
+    // Monthly breakdown
+    const monthlyStats = await HistoricalSale.aggregate([
+      { $match: { businessId } },
+      {
+        $group: {
+          _id: { year: { $year: '$saleDate' }, month: { $month: '$saleDate' } },
+          revenue: { $sum: '$totalAmount' },
+          cost: { $sum: '$totalCost' },
+          quantity: { $sum: '$quantity' },
+          records: { $sum: 1 },
+        },
+      },
+      { $sort: { '_id.year': -1, '_id.month': -1 } },
+      { $limit: 12 },
+    ]);
+
+    result.monthlyBreakdown = monthlyStats.map((m) => {
+      const profit = Math.round((m.revenue - m.cost) * 100) / 100;
+      const margin = m.revenue > 0 ? Math.round((profit / m.revenue) * 10000) / 100 : 0;
+      return {
+        year: m._id.year,
+        month: m._id.month,
+        revenue: Math.round(m.revenue * 100) / 100,
+        cost: Math.round(m.cost * 100) / 100,
+        profit,
+        profitMargin: margin,
+        quantity: m.quantity,
+        records: m.records,
+      };
+    });
+
+    // Store breakdown
+    const storeStats = await HistoricalSale.aggregate([
+      { $match: { businessId } },
+      {
+        $group: {
+          _id: '$storeId',
+          revenue: { $sum: '$totalAmount' },
+          cost: { $sum: '$totalCost' },
+          quantity: { $sum: '$quantity' },
+          records: { $sum: 1 },
+        },
+      },
+      { $sort: { revenue: -1 } },
+    ]);
+
+    result.storeBreakdown = storeStats.map((s) => {
+      const profit = Math.round((s.revenue - s.cost) * 100) / 100;
+      const margin = s.revenue > 0 ? Math.round((profit / s.revenue) * 10000) / 100 : 0;
+      return {
+        storeId: s._id,
+        revenue: Math.round(s.revenue * 100) / 100,
+        cost: Math.round(s.cost * 100) / 100,
+        profit,
+        profitMargin: margin,
+        quantity: s.quantity,
+        records: s.records,
+      };
+    });
+
+    // Category breakdown
+    const categoryStats = await HistoricalSale.aggregate([
+      { $match: { businessId } },
+      {
+        $group: {
+          _id: '$productCategory',
+          revenue: { $sum: '$totalAmount' },
+          quantity: { $sum: '$quantity' },
+          records: { $sum: 1 },
+        },
+      },
+      { $sort: { revenue: -1 } },
+    ]);
+
+    result.categoryBreakdown = categoryStats.map((c) => ({
+      category: c._id || 'Uncategorized',
+      revenue: Math.round(c.revenue * 100) / 100,
+      quantity: c.quantity,
+      records: c.records,
+    }));
+
+    // Top products
+    const topProducts = await HistoricalSale.aggregate([
+      { $match: { businessId } },
+      {
+        $group: {
+          _id: { productId: '$productId', productName: '$productName', sku: '$sku' },
+          revenue: { $sum: '$totalAmount' },
+          quantity: { $sum: '$quantity' },
+          records: { $sum: 1 },
+        },
+      },
+      { $sort: { revenue: -1 } },
+      { $limit: 10 },
+    ]);
+
+    result.topProducts = topProducts.map((p) => ({
+      productId: p._id.productId,
+      productName: p._id.productName,
+      sku: p._id.sku,
+      revenue: Math.round(p.revenue * 100) / 100,
+      quantity: p.quantity,
+      records: p.records,
+    }));
+
+    res.json({ stats: result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/owner/historical-sales/template - Download Excel template
+router.get('/historical-sales/template', async (req, res, next) => {
+  try {
+    const templateHeaders = [
+      'date',
+      'product_name',
+      'sku',
+      'quantity',
+      'unit_price',
+      'purchase_cost',
+      'customer_name',
+      'customer_phone',
+      'customer_category',
+      'store_id',
+      'notes',
+    ];
+
+    // Include example rows
+    const exampleRows = [
+      ['2024-01-15', 'Wireless Earphones', 'ABC-EAR-01', '10', '500', '300', 'Rahul Verma', '+91 98111 55443', 'Walk-in', 'main', 'Walk-in customer'],
+      ['2024-01-16', 'USB-C 65W Fast Charger', 'ABC-CHG-02', '5', '799', '450', 'Priya Sharma', '+91 98222 66554', 'Online', 'main', ''],
+      ['2024-01-17', 'Tempered Glass Screen Guard', 'ABC-GLS-04', '20', '199', '80', '', '', '', 'main', 'Bulk order'],
+    ];
+
+    const csvContent = [
+      templateHeaders.join(','),
+      ...exampleRows.map((row) => row.map((cell) => `"${cell}"`).join(',')),
+    ].join('\n');
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="historical_sales_template.csv"');
+    res.send(csvContent);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/owner/historical-sales/:id - Get single record
+router.get('/historical-sales/:id', async (req, res, next) => {
+  try {
+    const sale = await HistoricalSale.findOne({
+      _id: req.params.id,
+      businessId: req.businessId,
+    }).lean();
+
+    if (!sale) {
+      return res.status(404).json({ error: 'Historical sale record not found.' });
+    }
+
+    res.json({ sale });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/owner/historical-sales/:id - Update record
+router.patch('/historical-sales/:id', async (req, res, next) => {
+  try {
+    const allowedFields = [
+      'quantity', 'unitPrice', 'purchaseCost', 'saleDate',
+      'customerName', 'customerPhone', 'customerCategory',
+      'notes', 'source', 'storeId'
+    ];
+    const updates = {};
+
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        updates[key] = req.body[key];
+      }
+    }
+
+    // Validate quantity
+    if (updates.quantity !== undefined) {
+      updates.quantity = Number(updates.quantity);
+      if (!Number.isInteger(updates.quantity) || updates.quantity < 1) {
+        return res.status(400).json({ error: 'quantity must be an integer >= 1' });
+      }
+    }
+
+    // Validate unitPrice
+    if (updates.unitPrice !== undefined) {
+      updates.unitPrice = Number(updates.unitPrice);
+      if (!Number.isFinite(updates.unitPrice) || updates.unitPrice < 0) {
+        return res.status(400).json({ error: 'unitPrice must be a number >= 0' });
+      }
+    }
+
+    // Validate purchaseCost
+    if (updates.purchaseCost !== undefined) {
+      updates.purchaseCost = Number(updates.purchaseCost);
+      if (!Number.isFinite(updates.purchaseCost) || updates.purchaseCost < 0) {
+        return res.status(400).json({ error: 'purchaseCost must be a number >= 0' });
+      }
+    }
+
+    // Validate saleDate
+    if (updates.saleDate !== undefined) {
+      const saleDate = new Date(updates.saleDate);
+      if (Number.isNaN(saleDate.getTime()) || saleDate > new Date()) {
+        return res.status(400).json({ error: 'saleDate must be a valid date not in the future' });
+      }
+      updates.saleDate = saleDate;
+    }
+
+    // Validate source
+    if (updates.source !== undefined && !['manual', 'csv', 'pos'].includes(updates.source)) {
+      return res.status(400).json({ error: 'source must be one of: manual, csv, pos' });
+    }
+
+    // Recalculate totalAmount and totalCost if quantity, unitPrice, or purchaseCost changed
+    const existing = await HistoricalSale.findOne({ _id: req.params.id, businessId: req.businessId }).lean();
+    if (!existing) {
+      return res.status(404).json({ error: 'Historical sale record not found.' });
+    }
+
+    const finalQuantity = updates.quantity ?? existing.quantity;
+    const finalUnitPrice = updates.unitPrice ?? existing.unitPrice;
+    const finalPurchaseCost = updates.purchaseCost !== undefined ? updates.purchaseCost : (existing.purchaseCost || 0);
+    updates.totalAmount = Math.round(finalQuantity * finalUnitPrice * 100) / 100;
+    updates.totalCost = finalPurchaseCost > 0 ? Math.round(finalQuantity * finalPurchaseCost * 100) / 100 : 0;
+
+    const updated = await HistoricalSale.findOneAndUpdate(
+      { _id: req.params.id, businessId: req.businessId },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+
+    if (!updated) {
+      return res.status(404).json({ error: 'Historical sale record not found.' });
+    }
+
+    // Trigger RAG sync in background
+    syncBusinessRAGIndex(req.businessId).catch((err) =>
+      console.error('[HistoricalSale Update] RAG sync failed:', err.message)
+    );
+
+    await logAIActivity({
+      businessId: req.businessId,
+      agentName: 'Business Owner',
+      eventType: 'historical_sale_updated',
+      title: `Historical sale updated: ${updated.productName}`,
+      description: `Updated fields: ${Object.keys(updates).join(', ')}`,
+      severity: 'info',
+      isDemoMode: getAIConfigStatus().isDemoMode,
+    });
+
+    res.json({ sale: updated });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ error: 'Duplicate historical sale record after update.' });
+    }
+    next(err);
+  }
+});
+
+// DELETE /api/owner/historical-sales/:id - Delete record
+router.delete('/historical-sales/:id', async (req, res, next) => {
+  try {
+    const deleted = await HistoricalSale.findOneAndDelete({
+      _id: req.params.id,
+      businessId: req.businessId,
+    });
+
+    if (!deleted) {
+      return res.status(404).json({ error: 'Historical sale record not found.' });
+    }
+
+    // Trigger RAG sync in background
+    syncBusinessRAGIndex(req.businessId).catch((err) =>
+      console.error('[HistoricalSale Delete] RAG sync failed:', err.message)
+    );
+
+    await logAIActivity({
+      businessId: req.businessId,
+      agentName: 'Business Owner',
+      eventType: 'historical_sale_deleted',
+      title: `Historical sale deleted: ${deleted.productName}`,
+      description: `Record from ${formatDate(deleted.saleDate)} removed (${deleted.quantity} x ₹${deleted.unitPrice}).`,
+      severity: 'warning',
+      isDemoMode: getAIConfigStatus().isDemoMode,
+    });
+
+    res.json({ deleted: true, id: req.params.id });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Helper function
+function formatDate(d) {
+  if (!d) return 'Unknown date';
+  return new Date(d).toISOString().split('T')[0];
+}
 
 export default router;

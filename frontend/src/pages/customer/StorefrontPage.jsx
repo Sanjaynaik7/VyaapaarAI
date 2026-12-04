@@ -18,10 +18,12 @@ import {
 import CustomerNavbar from '../../components/CustomerNavbar';
 import { apiRequest, formatINR } from '../../lib/api';
 import { getSocket } from '../../lib/socket';
+import { useAuth } from '../../context/AuthContext';
 import { getStoreInitials, getProductIcon, STATUS_BADGE_STYLES } from '../../lib/visuals';
 
 export default function StorefrontPage() {
   const { businessId } = useParams();
+  const { customerUser } = useAuth();
   const [business, setBusiness] = useState(null);
   const [products, setProducts] = useState([]);
   const [productCategories, setProductCategories] = useState([]);
@@ -40,6 +42,14 @@ export default function StorefrontPage() {
   const [enquiryError, setEnquiryError] = useState('');
   const [clarificationReply, setClarificationReply] = useState('');
   const [liveEvents, setLiveEvents] = useState([]);
+
+  useEffect(() => {
+    if (customerUser) {
+      setCustomerName((v) => v || customerUser.name || '');
+      setCustomerPhone((v) => v || customerUser.phone || '');
+      setCustomerEmail((v) => v || customerUser.email || '');
+    }
+  }, [customerUser]);
 
   const fetchStorefront = async () => {
     setLoading(true);
@@ -129,7 +139,7 @@ export default function StorefrontPage() {
           customerEmail,
           message,
         }),
-        skipAuth: true,
+        authScope: 'optionalCustomer',
       });
       setEnquiryResult(res);
     } catch (err) {
@@ -359,7 +369,11 @@ export default function StorefrontPage() {
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-slate-900">Submit AI Enquiry</h2>
-                    <p className="text-xs text-slate-500">No account required · Instant quotation check</p>
+                    <p className="text-xs text-slate-500">
+                      {customerUser
+                        ? `Signed in as ${customerUser.name} · Instant quotation check`
+                        : 'Guest checkout · Instant quotation check'}
+                    </p>
                   </div>
                 </div>
                 <button

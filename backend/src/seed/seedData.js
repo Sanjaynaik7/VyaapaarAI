@@ -109,8 +109,18 @@ export async function seedIfEmpty() {
       role: 'owner',
       businessId: 'fresh-mart',
     },
+    {
+      name: 'Ananya Verma',
+      email: 'ananya.customer@example.com',
+      passwordHash,
+      role: 'customer',
+      phone: '+91 98765 43210',
+      city: 'Bengaluru',
+    },
   ];
-  const createdOwners = await User.insertMany(ownersData);
+  const createdUsers = await User.insertMany(ownersData);
+  const createdOwners = createdUsers;
+  const demoCustomerUser = createdUsers[3];
 
   // 2. Businesses
   const businessesData = [
@@ -131,6 +141,12 @@ export async function seedIfEmpty() {
       isPopular: true,
       popularityScore: 95,
       manualBenchmarkMinutes: 25,
+      businessExperience: '1_to_3_years',
+      country: 'India',
+      state: 'Delhi',
+      city: 'New Delhi',
+      pinCode: '110019',
+      mainGoal: 'increase_sales',
       ownerId: createdOwners[0]._id,
     },
     {
@@ -150,6 +166,12 @@ export async function seedIfEmpty() {
       isPopular: true,
       popularityScore: 88,
       manualBenchmarkMinutes: 30,
+      businessExperience: '3_to_5_years',
+      country: 'India',
+      state: 'Karnataka',
+      city: 'Bengaluru',
+      pinCode: '560001',
+      mainGoal: 'improve_inventory',
       ownerId: createdOwners[1]._id,
     },
     {
@@ -169,6 +191,12 @@ export async function seedIfEmpty() {
       isPopular: false,
       popularityScore: 78,
       manualBenchmarkMinutes: 20,
+      businessExperience: 'less_than_6_months',
+      country: 'India',
+      state: 'Maharashtra',
+      city: 'Pune',
+      pinCode: '411038',
+      mainGoal: 'find_profitable_products',
       ownerId: createdOwners[2]._id,
     },
   ];
@@ -557,15 +585,16 @@ export async function seedIfEmpty() {
   // Sample pending quotation for Fashion Hub (demonstrates Approval Centre immediately)
   const cust2 = await Customer.create({
     businessId: 'fashion-hub',
-    name: 'Ananya Rao',
-    phone: '+91 99001 44556',
-    email: 'ananya@example.com',
+    name: 'Ananya Verma',
+    phone: '+91 98765 43210',
+    email: 'ananya.customer@example.com',
     totalEnquiries: 1,
     totalOrders: 0,
   });
 
   const enq2 = await Enquiry.create({
     businessId: 'fashion-hub',
+    customerUserId: demoCustomerUser._id,
     customerId: cust2._id,
     customerName: cust2.name,
     customerPhone: cust2.phone,
@@ -599,6 +628,7 @@ export async function seedIfEmpty() {
     businessId: 'fashion-hub',
     quotationNumber: 'QT-FH-1001',
     enquiryId: enq2._id,
+    customerUserId: demoCustomerUser._id,
     customerId: cust2._id,
     customerName: cust2.name,
     customerPhone: cust2.phone,
@@ -765,6 +795,234 @@ export async function seedIfEmpty() {
   enq3.quotationId = quote3._id;
   enq3.orderId = order3._id;
   await enq3.save();
+
+  // 5. Historical multi-week orders for realistic Moving Average forecasting, Analytics & RAG
+  const earphone = insertedProducts.find((p) => p.sku === 'ABC-EAR-01');
+  const speaker = insertedProducts.find((p) => p.sku === 'ABC-SPK-05');
+  const neckband = insertedProducts.find((p) => p.sku === 'ABC-NCK-06');
+  const smartwatch = insertedProducts.find((p) => p.sku === 'ABC-WAT-03');
+  const jeans = insertedProducts.find((p) => p.sku === 'FH-JNS-02');
+  const kurta = insertedProducts.find((p) => p.sku === 'FH-KRT-03');
+  const sneakers = insertedProducts.find((p) => p.sku === 'FH-SNK-04');
+
+  const historicalSpecs = [
+    {
+      businessId: 'abc-mobile-store',
+      daysAgo: 26,
+      customerName: 'Rohan Kapoor',
+      customerPhone: '+91 98102 33445',
+      product: earphone,
+      qty: 6,
+      quoteNum: 'QT-ABC-0991',
+      orderNum: 'ORD-ABC-0991',
+      status: 'delivered',
+    },
+    {
+      businessId: 'abc-mobile-store',
+      daysAgo: 19,
+      customerName: 'Neha Singh',
+      customerPhone: '+91 98103 44556',
+      product: charger,
+      qty: 5,
+      quoteNum: 'QT-ABC-0992',
+      orderNum: 'ORD-ABC-0992',
+      status: 'delivered',
+    },
+    {
+      businessId: 'abc-mobile-store',
+      daysAgo: 13,
+      customerName: 'Arjun Malhotra',
+      customerPhone: '+91 98104 55667',
+      product: earphone,
+      qty: 8,
+      quoteNum: 'QT-ABC-0993',
+      orderNum: 'ORD-ABC-0993',
+      status: 'delivered',
+    },
+    {
+      businessId: 'abc-mobile-store',
+      daysAgo: 8,
+      customerName: 'Ananya Verma',
+      customerPhone: '+91 98765 43210',
+      customerEmail: 'ananya.customer@example.com',
+      customerUserId: demoCustomerUser._id,
+      product: speaker,
+      qty: 3,
+      quoteNum: 'QT-ABC-0994',
+      orderNum: 'ORD-ABC-0994',
+      status: 'shipped',
+    },
+    {
+      businessId: 'abc-mobile-store',
+      daysAgo: 4,
+      customerName: 'Deepak Gupta',
+      customerPhone: '+91 98105 66778',
+      product: smartwatch,
+      qty: 2,
+      quoteNum: 'QT-ABC-0995',
+      orderNum: 'ORD-ABC-0995',
+      status: 'confirmed',
+    },
+    {
+      businessId: 'abc-mobile-store',
+      daysAgo: 2,
+      customerName: 'Pooja Bhatia',
+      customerPhone: '+91 98106 77889',
+      product: neckband,
+      qty: 4,
+      quoteNum: 'QT-ABC-0996',
+      orderNum: 'ORD-ABC-0996',
+      status: 'packed',
+    },
+    {
+      businessId: 'fashion-hub',
+      daysAgo: 24,
+      customerName: 'Meera Iyer',
+      customerPhone: '+91 98451 11223',
+      product: shirt,
+      qty: 6,
+      quoteNum: 'QT-FH-0991',
+      orderNum: 'ORD-FH-0991',
+      status: 'delivered',
+    },
+    {
+      businessId: 'fashion-hub',
+      daysAgo: 16,
+      customerName: 'Siddharth Rao',
+      customerPhone: '+91 98452 22334',
+      product: jeans,
+      qty: 4,
+      quoteNum: 'QT-FH-0992',
+      orderNum: 'ORD-FH-0992',
+      status: 'delivered',
+    },
+    {
+      businessId: 'fashion-hub',
+      daysAgo: 9,
+      customerName: 'Kavita Shetty',
+      customerPhone: '+91 98453 33445',
+      product: kurta,
+      qty: 3,
+      quoteNum: 'QT-FH-0993',
+      orderNum: 'ORD-FH-0993',
+      status: 'delivered',
+    },
+    {
+      businessId: 'fashion-hub',
+      daysAgo: 3,
+      customerName: 'Rohan Desai',
+      customerPhone: '+91 98454 44556',
+      product: sneakers,
+      qty: 5,
+      quoteNum: 'QT-FH-0994',
+      orderNum: 'ORD-FH-0994',
+      status: 'confirmed',
+    },
+  ];
+
+  for (const spec of historicalSpecs) {
+    const dt = new Date(Date.now() - spec.daysAgo * 24 * 3600 * 1000);
+    const hCust = await Customer.create({
+      businessId: spec.businessId,
+      name: spec.customerName,
+      phone: spec.customerPhone,
+      email: spec.customerEmail || '',
+      totalEnquiries: 1,
+      totalOrders: 1,
+      lastInteractionAt: dt,
+    });
+    const hToken = crypto.randomBytes(16).toString('hex');
+    const hEnq = await Enquiry.create({
+      businessId: spec.businessId,
+      customerUserId: spec.customerUserId || undefined,
+      customerId: hCust._id,
+      customerName: spec.customerName,
+      customerPhone: spec.customerPhone,
+      customerEmail: spec.customerEmail || '',
+      rawMessage: `Need ${spec.qty} ${spec.product.name} for delivery.`,
+      extractedData: {
+        items: [
+          {
+            productQuery: spec.product.name,
+            matchedProductId: spec.product._id,
+            matchedProductName: spec.product.name,
+            quantity: spec.qty,
+          },
+        ],
+        deliveryPreference: 'Standard delivery',
+        deliveryDate: 'Standard',
+      },
+      status: 'ordered',
+      messageHash: `seed-${spec.orderNum}`,
+      trackingToken: hToken,
+      createdAt: dt,
+      updatedAt: dt,
+    });
+    const total = spec.product.price * spec.qty;
+    const hQuote = await Quotation.create({
+      businessId: spec.businessId,
+      quotationNumber: spec.quoteNum,
+      enquiryId: hEnq._id,
+      customerUserId: spec.customerUserId || undefined,
+      customerId: hCust._id,
+      customerName: spec.customerName,
+      customerPhone: spec.customerPhone,
+      customerEmail: spec.customerEmail || '',
+      items: [
+        {
+          productId: spec.product._id,
+          productName: spec.product.name,
+          sku: spec.product.sku,
+          quantity: spec.qty,
+          unitPrice: spec.product.price,
+          lineTotal: total,
+          availableStockAtQuote: spec.product.stock + spec.qty,
+        },
+      ],
+      subtotal: total,
+      totalAmount: total,
+      deliveryDetails: 'Standard delivery',
+      status: 'accepted',
+      accessToken: crypto.randomBytes(16).toString('hex'),
+      approvedAt: dt,
+      acceptedAt: dt,
+      createdAt: dt,
+      updatedAt: dt,
+    });
+    const hOrder = await Order.create({
+      businessId: spec.businessId,
+      orderNumber: spec.orderNum,
+      quotationId: hQuote._id,
+      enquiryId: hEnq._id,
+      customerUserId: spec.customerUserId || undefined,
+      customerId: hCust._id,
+      customerName: spec.customerName,
+      customerPhone: spec.customerPhone,
+      customerEmail: spec.customerEmail || '',
+      items: [
+        {
+          productId: spec.product._id,
+          productName: spec.product.name,
+          quantity: spec.qty,
+          unitPrice: spec.product.price,
+          lineTotal: total,
+        },
+      ],
+      subtotal: total,
+      discountAmount: 0,
+      totalAmount: total,
+      deliveryDetails: 'Standard delivery',
+      status: spec.status,
+      stockDeducted: true,
+      trackingToken: hToken,
+      statusHistory: [{ status: spec.status, note: 'Historical order record.', timestamp: dt }],
+      createdAt: dt,
+      updatedAt: dt,
+    });
+    hEnq.quotationId = hQuote._id;
+    hEnq.orderId = hOrder._id;
+    await hEnq.save();
+  }
 
   console.log('[Seed] Demo data seeded successfully for ABC Mobile Store, Fashion Hub, and Fresh Mart.');
   return { seeded: true, message: 'Seeded 3 businesses, 7 categories, 16 products, and sample workflows.' };

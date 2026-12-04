@@ -3,11 +3,15 @@ import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Package,
+  TrendingUp,
+  Lightbulb,
+  MessageSquareQuote,
   MessageSquareText,
   FileText,
   ShoppingBag,
   CheckSquare,
   Activity,
+  BarChart3,
   Settings,
   LogOut,
   ExternalLink,
@@ -24,12 +28,16 @@ import { getStoreInitials } from '../lib/visuals';
 
 const NAV_ITEMS = [
   { to: '/owner/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/owner/approvals', label: 'Approval Centre', icon: CheckSquare },
-  { to: '/owner/ai-activity', label: 'AI Activity Centre', icon: Activity },
   { to: '/owner/inventory', label: 'Inventory', icon: Package },
+  { to: '/owner/inventory-insights', label: 'AI Inventory Insights', icon: TrendingUp },
+  { to: '/owner/advisor', label: 'AI Business Advisor', icon: Lightbulb },
+  { to: '/owner/query-desk', label: 'Owner Query Desk', icon: MessageSquareQuote },
   { to: '/owner/enquiries', label: 'Enquiries', icon: MessageSquareText },
   { to: '/owner/quotations', label: 'Quotations', icon: FileText },
   { to: '/owner/orders', label: 'Orders', icon: ShoppingBag },
+  { to: '/owner/approvals', label: 'Approval Centre', icon: CheckSquare },
+  { to: '/owner/ai-activity', label: 'AI Activity', icon: Activity },
+  { to: '/owner/analytics', label: 'Business Analytics', icon: BarChart3 },
   { to: '/owner/settings', label: 'Business Settings', icon: Settings },
 ];
 

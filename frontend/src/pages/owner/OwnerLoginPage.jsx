@@ -58,7 +58,7 @@ export default function OwnerLoginPage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-indigo-600 mb-6"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Customer Marketplace
+          Back to Welcome Portal
         </Link>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
@@ -144,7 +144,7 @@ export default function OwnerLoginPage() {
                     <div>
                       <p className="text-xs font-bold text-slate-900">{acc.businessName}</p>
                       <p className="text-[11px] text-slate-500">
-                        {acc.ownerName} · {acc.email}
+                        {acc.ownerName} · {acc.category} {acc.experience ? `· ${acc.experience}` : ''}
                       </p>
                     </div>
                   </div>

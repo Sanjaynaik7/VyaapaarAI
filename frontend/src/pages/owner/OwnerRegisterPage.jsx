@@ -4,6 +4,23 @@ import { Sparkles, ArrowLeft, Store } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../lib/api';
 
+const EXPERIENCE_OPTIONS = [
+  { value: 'planning', label: 'Planning to start a business' },
+  { value: 'less_than_6_months', label: 'Less than 6 months' },
+  { value: '6_months_to_1_year', label: '6 months–1 year' },
+  { value: '1_to_3_years', label: '1–3 years' },
+  { value: '3_to_5_years', label: '3–5 years' },
+  { value: 'more_than_5_years', label: 'More than 5 years' },
+];
+
+const GOAL_OPTIONS = [
+  { value: 'increase_sales', label: 'Increase sales' },
+  { value: 'improve_inventory', label: 'Improve inventory' },
+  { value: 'reduce_expenses', label: 'Reduce expenses' },
+  { value: 'find_profitable_products', label: 'Find profitable products' },
+  { value: 'expand', label: 'Expand' },
+];
+
 export default function OwnerRegisterPage() {
   const { register, user } = useAuth();
   const navigate = useNavigate();
@@ -14,7 +31,12 @@ export default function OwnerRegisterPage() {
     password: '',
     businessName: '',
     categories: ['electronics'],
-    location: '',
+    businessExperience: 'planning',
+    country: 'India',
+    state: '',
+    city: '',
+    pinCode: '',
+    mainGoal: 'increase_sales',
     phone: '',
     tagline: '',
     description: '',
@@ -48,7 +70,11 @@ export default function OwnerRegisterPage() {
     setLoading(true);
     setError('');
     try {
-      await register(form);
+      const derivedLocation = [form.city, form.state, form.country].filter(Boolean).join(', ');
+      await register({
+        ...form,
+        location: derivedLocation || form.country || 'India',
+      });
       navigate('/owner/dashboard');
     } catch (err) {
       setError(err.message);
@@ -59,7 +85,7 @@ export default function OwnerRegisterPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6">
-      <div className="mx-auto max-w-xl">
+      <div className="mx-auto max-w-2xl">
         <Link
           to="/owner/login"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-indigo-600 mb-6"
@@ -76,12 +102,12 @@ export default function OwnerRegisterPage() {
             <div>
               <h1 className="text-xl font-extrabold text-slate-900">Register Your Business</h1>
               <p className="text-xs text-slate-500">
-                Launch your AI storefront & isolated owner dashboard in seconds
+                Personalize your AI Business Advisor &amp; isolated owner operations dashboard
               </p>
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-semibold text-slate-700">Owner Full Name *</label>
@@ -130,18 +156,95 @@ export default function OwnerRegisterPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            {/* Business Experience & Main Goal */}
+            <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
+                Business Experience &amp; Goals (Powers AI Advisor)
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    How long have you been running your business? *
+                  </label>
+                  <select
+                    value={form.businessExperience}
+                    onChange={(e) => setForm({ ...form, businessExperience: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  >
+                    {EXPERIENCE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Main Business Goal *
+                  </label>
+                  <select
+                    value={form.mainGoal}
+                    onChange={(e) => setForm({ ...form, mainGoal: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  >
+                    {GOAL_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Location: Country, State, City, PIN */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Location / City *</label>
+                <label className="block text-xs font-semibold text-slate-700">Country *</label>
                 <input
                   type="text"
                   required
-                  value={form.location}
-                  onChange={(e) => setForm({ ...form, location: e.target.value })}
-                  placeholder="e.g. Indiranagar, Bengaluru"
+                  value={form.country}
+                  onChange={(e) => setForm({ ...form, country: e.target.value })}
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                 />
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">State *</label>
+                <input
+                  type="text"
+                  required
+                  value={form.state}
+                  onChange={(e) => setForm({ ...form, state: e.target.value })}
+                  placeholder="e.g. Karnataka"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">City *</label>
+                <input
+                  type="text"
+                  required
+                  value={form.city}
+                  onChange={(e) => setForm({ ...form, city: e.target.value })}
+                  placeholder="e.g. Bengaluru"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">PIN Code (optional)</label>
+                <input
+                  type="text"
+                  value={form.pinCode}
+                  onChange={(e) => setForm({ ...form, pinCode: e.target.value })}
+                  placeholder="e.g. 560001"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-semibold text-slate-700">Phone</label>
                 <input
@@ -152,11 +255,21 @@ export default function OwnerRegisterPage() {
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                 />
               </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">Tagline (optional)</label>
+                <input
+                  type="text"
+                  value={form.tagline}
+                  onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+                  placeholder="Quality products with fast delivery"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Store Categories (select one or more) *
+                Business Categories (select one or more) *
               </label>
               <div className="flex flex-wrap gap-2">
                 {categories.map((c) => {
@@ -201,7 +314,7 @@ export default function OwnerRegisterPage() {
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 cursor-pointer"
             >
               <Store className="h-4 w-4" />
-              {loading ? 'Creating Business...' : 'Create Store & Open Dashboard'}
+              {loading ? 'Creating Business...' : 'Create Store & Open Owner Dashboard'}
             </button>
           </form>
         </div>

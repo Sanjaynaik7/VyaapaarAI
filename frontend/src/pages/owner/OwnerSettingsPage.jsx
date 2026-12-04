@@ -10,6 +10,12 @@ export default function OwnerSettingsPage() {
     tagline: '',
     description: '',
     location: '',
+    country: 'India',
+    state: '',
+    city: '',
+    pinCode: '',
+    businessExperience: '1_to_3_years',
+    mainGoal: 'increase_sales',
     address: '',
     phone: '',
     email: '',
@@ -38,6 +44,12 @@ export default function OwnerSettingsPage() {
             tagline: settingsRes.business.tagline || '',
             description: settingsRes.business.description || '',
             location: settingsRes.business.location || '',
+            country: settingsRes.business.country || 'India',
+            state: settingsRes.business.state || '',
+            city: settingsRes.business.city || '',
+            pinCode: settingsRes.business.pinCode || '',
+            businessExperience: settingsRes.business.businessExperience || '1_to_3_years',
+            mainGoal: settingsRes.business.mainGoal || 'increase_sales',
             address: settingsRes.business.address || '',
             phone: settingsRes.business.phone || '',
             email: settingsRes.business.email || '',
@@ -175,9 +187,80 @@ export default function OwnerSettingsPage() {
           />
         </div>
 
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Business Experience</label>
+            <select
+              value={form.businessExperience}
+              onChange={(e) => setForm({ ...form, businessExperience: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            >
+              <option value="planning">Planning to start a business</option>
+              <option value="less_than_6_months">Less than 6 months</option>
+              <option value="6_months_to_1_year">6 months–1 year</option>
+              <option value="1_to_3_years">1–3 years</option>
+              <option value="3_to_5_years">3–5 years</option>
+              <option value="more_than_5_years">More than 5 years</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Main Business Goal</label>
+            <select
+              value={form.mainGoal}
+              onChange={(e) => setForm({ ...form, mainGoal: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            >
+              <option value="increase_sales">Increase sales</option>
+              <option value="improve_inventory">Improve inventory</option>
+              <option value="reduce_expenses">Reduce expenses</option>
+              <option value="find_profitable_products">Find profitable products</option>
+              <option value="expand">Expand</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">Country</label>
+            <input
+              type="text"
+              value={form.country}
+              onChange={(e) => setForm({ ...form, country: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">State</label>
+            <input
+              type="text"
+              value={form.state}
+              onChange={(e) => setForm({ ...form, state: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">City</label>
+            <input
+              type="text"
+              value={form.city}
+              onChange={(e) => setForm({ ...form, city: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">PIN Code</label>
+            <input
+              type="text"
+              value={form.pinCode}
+              onChange={(e) => setForm({ ...form, pinCode: e.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-700">Location</label>
+            <label className="block text-xs font-semibold text-slate-700">Storefront Location Label</label>
             <input
               type="text"
               value={form.location}

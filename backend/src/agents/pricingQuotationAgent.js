@@ -85,6 +85,7 @@ export async function runPricingQuotationAgent({
     businessId,
     quotationNumber,
     enquiryId: enquiry._id,
+    customerUserId: enquiry.customerUserId || undefined,
     customerId: enquiry.customerId,
     customerName: enquiry.customerName,
     customerPhone: enquiry.customerPhone || '',

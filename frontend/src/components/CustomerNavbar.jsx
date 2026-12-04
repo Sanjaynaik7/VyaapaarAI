@@ -1,30 +1,27 @@
-import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Sparkles, Store, Search, ShieldCheck, ArrowRight, Bot } from 'lucide-react';
+import React from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Sparkles,
+  Store,
+  ShieldCheck,
+  ArrowRight,
+  Bot,
+  FileText,
+  LogIn,
+  LogOut,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function CustomerNavbar() {
-  const { user, systemHealth } = useAuth();
-  const navigate = useNavigate();
+  const { user, customerUser, customerLogout, systemHealth } = useAuth();
   const location = useLocation();
-  const [lookupToken, setLookupToken] = useState('');
-  const [showLookup, setShowLookup] = useState(false);
+  const navigate = useNavigate();
 
   const isDemoAI = systemHealth?.ai?.isDemoMode;
 
-  const handleLookup = (e) => {
-    e.preventDefault();
-    const raw = lookupToken.trim();
-    if (!raw) return;
-    if (raw.includes('/quote/')) {
-      navigate(`/quote/${raw.split('/quote/').pop()}`);
-    } else if (raw.includes('/track/')) {
-      navigate(`/track/${raw.split('/track/').pop()}`);
-    } else {
-      navigate(`/track/${raw}`);
-    }
-    setShowLookup(false);
-    setLookupToken('');
+  const handleCustomerLogout = () => {
+    customerLogout();
+    navigate('/');
   };
 
   return (
@@ -54,9 +51,9 @@ export default function CustomerNavbar() {
 
         <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
           <Link
-            to="/"
+            to="/discover"
             className={`transition hover:text-indigo-600 ${
-              location.pathname === '/' ? 'text-indigo-600 font-semibold' : ''
+              location.pathname === '/discover' ? 'text-indigo-600 font-semibold' : ''
             }`}
           >
             Discover
@@ -71,17 +68,20 @@ export default function CustomerNavbar() {
           >
             Browse Stores
           </Link>
-          <button
-            type="button"
-            onClick={() => setShowLookup((v) => !v)}
-            className="inline-flex items-center gap-1.5 transition hover:text-indigo-600 cursor-pointer"
-          >
-            <Search className="h-4 w-4" />
-            Track Order / Quote
-          </button>
+          {customerUser && (
+            <Link
+              to="/customer/dashboard"
+              className={`inline-flex items-center gap-1.5 transition hover:text-blue-600 ${
+                location.pathname === '/customer/dashboard' ? 'text-blue-600 font-semibold' : ''
+              }`}
+            >
+              <FileText className="h-4 w-4" />
+              My Quotations
+            </Link>
+          )}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <Link
             to="/stores"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 md:hidden"
@@ -89,36 +89,46 @@ export default function CustomerNavbar() {
             <Store className="h-4 w-4 text-indigo-600" />
             Stores
           </Link>
+
+          {customerUser ? (
+            <>
+              <Link
+                to="/customer/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 md:hidden"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                My Quotes
+              </Link>
+              <button
+                type="button"
+                onClick={handleCustomerLogout}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                title="Sign out customer account"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/customer/login"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>Customer Login</span>
+            </Link>
+          )}
+
           <Link
             to={user ? '/owner/dashboard' : '/owner/login'}
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
           >
             <ShieldCheck className="h-4 w-4" />
-            <span>{user ? 'Owner Dashboard' : 'Business Owner Login'}</span>
+            <span>{user ? 'Owner Dashboard' : 'Owner Portal'}</span>
             <ArrowRight className="h-3.5 w-3.5 hidden sm:inline" />
           </Link>
         </div>
       </div>
-
-      {showLookup && (
-        <div className="border-t border-slate-100 bg-slate-50 px-4 py-3">
-          <form onSubmit={handleLookup} className="mx-auto flex max-w-2xl gap-2">
-            <input
-              type="text"
-              value={lookupToken}
-              onChange={(e) => setLookupToken(e.target.value)}
-              placeholder="Paste your quotation link, tracking link, or tracking token..."
-              className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              Open
-            </button>
-          </form>
-        </div>
-      )}
     </header>
   );
 }

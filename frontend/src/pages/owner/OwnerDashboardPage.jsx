@@ -10,6 +10,9 @@ import {
   Zap,
   ArrowRight,
   Activity,
+  TrendingUp,
+  Lightbulb,
+  MessageSquareQuote,
 } from 'lucide-react';
 import { apiRequest, formatINR, formatDurationMs } from '../../lib/api';
 import { getSocket } from '../../lib/socket';
@@ -135,6 +138,57 @@ export default function OwnerDashboardPage() {
             Open AI Activity Centre
           </Link>
         </div>
+      </div>
+
+      {/* Quick AI Copilot Shortcuts */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Link
+          to="/owner/query-desk"
+          className="group rounded-2xl border border-indigo-200 bg-white p-4 shadow-sm transition hover:border-indigo-400 hover:shadow-md"
+        >
+          <div className="flex items-center justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <MessageSquareQuote className="h-5 w-5" />
+            </span>
+            <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-indigo-600" />
+          </div>
+          <h3 className="mt-3 text-sm font-bold text-slate-900">Owner Query Desk (RAG)</h3>
+          <p className="mt-1 text-xs text-slate-500">
+            Ask natural-language questions backed by MongoDB &amp; Atlas Vector Search.
+          </p>
+        </Link>
+
+        <Link
+          to="/owner/inventory-insights"
+          className="group rounded-2xl border border-violet-200 bg-white p-4 shadow-sm transition hover:border-violet-400 hover:shadow-md"
+        >
+          <div className="flex items-center justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+              <TrendingUp className="h-5 w-5" />
+            </span>
+            <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-violet-600" />
+          </div>
+          <h3 className="mt-3 text-sm font-bold text-slate-900">AI Inventory Insights</h3>
+          <p className="mt-1 text-xs text-slate-500">
+            Moving average demand forecasts, fast/slow movers &amp; reorder review.
+          </p>
+        </Link>
+
+        <Link
+          to="/owner/advisor"
+          className="group rounded-2xl border border-blue-200 bg-white p-4 shadow-sm transition hover:border-blue-400 hover:shadow-md"
+        >
+          <div className="flex items-center justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <Lightbulb className="h-5 w-5" />
+            </span>
+            <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-blue-600" />
+          </div>
+          <h3 className="mt-3 text-sm font-bold text-slate-900">AI Business Advisor</h3>
+          <p className="mt-1 text-xs text-slate-500">
+            Experience-tailored strategy adapted to your store stage &amp; goals.
+          </p>
+        </Link>
       </div>
 
       {/* KPI Grid */}

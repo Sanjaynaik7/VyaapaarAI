@@ -15,6 +15,7 @@ import {
   handleCustomerQuotationDecision,
 } from '../agents/orchestrator.js';
 import { OrderGuardError } from '../agents/orderManagementAgent.js';
+import { optionalCustomerAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -158,7 +159,7 @@ router.get('/stores/:businessId', async (req, res, next) => {
   }
 });
 
-router.post('/stores/:businessId/enquiries', async (req, res, next) => {
+router.post('/stores/:businessId/enquiries', optionalCustomerAuth, async (req, res, next) => {
   try {
     const { businessId } = req.params;
     const business = await Business.findOne({ businessId }).lean();
@@ -172,25 +173,28 @@ router.post('/stores/:businessId/enquiries', async (req, res, next) => {
     }
 
     const { customerName, customerPhone, customerEmail, message } = parsed.data;
+    const effectiveEmail = (customerEmail || req.customerUser?.email || '').toLowerCase();
+    const effectiveName = customerName || req.customerUser?.name;
+    const effectivePhone = customerPhone || req.customerUser?.phone || '';
 
     // Upsert customer strictly within this businessId
     let customer = null;
-    if (customerPhone || customerEmail) {
+    if (effectivePhone || effectiveEmail) {
       const query = { businessId };
-      if (customerPhone) query.phone = customerPhone;
-      else query.email = customerEmail.toLowerCase();
+      if (effectivePhone) query.phone = effectivePhone;
+      else query.email = effectiveEmail;
       customer = await Customer.findOne(query);
     }
     if (!customer) {
       customer = await Customer.create({
         businessId,
-        name: customerName,
-        phone: customerPhone,
-        email: customerEmail.toLowerCase(),
+        name: effectiveName,
+        phone: effectivePhone,
+        email: effectiveEmail,
         totalEnquiries: 1,
       });
     } else {
-      customer.name = customerName;
+      customer.name = effectiveName;
       customer.totalEnquiries += 1;
       customer.lastInteractionAt = new Date();
       await customer.save();
@@ -199,10 +203,11 @@ router.post('/stores/:businessId/enquiries', async (req, res, next) => {
     const trackingToken = crypto.randomBytes(16).toString('hex');
     const enquiry = await Enquiry.create({
       businessId,
+      customerUserId: req.customerUser?._id || undefined,
       customerId: customer._id,
-      customerName,
-      customerPhone,
-      customerEmail: customerEmail.toLowerCase(),
+      customerName: effectiveName,
+      customerPhone: effectivePhone,
+      customerEmail: effectiveEmail,
       rawMessage: message,
       conversationHistory: [{ role: 'customer', text: message }],
       status: 'received',

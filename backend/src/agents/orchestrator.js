@@ -5,13 +5,17 @@ import { Quotation } from '../models/Quotation.js';
 import { Workflow } from '../models/Workflow.js';
 import { Product } from '../models/Product.js';
 import { logAIActivity } from './activityLogger.js';
-import { getAIConfigStatus, AIProviderError } from './aiClient.js';
+import { getAIConfigStatus, AIProviderError, generateWithGemini } from './aiClient.js';
 import { runCustomerEnquiryAgent } from './enquiryAgent.js';
 import { runInventoryAgent } from './inventoryAgent.js';
 import { runPricingQuotationAgent, calculateQuotationTotals } from './pricingQuotationAgent.js';
 import { runOrderManagementAgent, OrderGuardError } from './orderManagementAgent.js';
 import { runCustomerFollowUpAgent, retryFailedNotification } from './followUpAgent.js';
 import { emitBusinessEvent, emitEnquiryEvent, emitTrackingEvent } from '../services/socketService.js';
+import { OwnerQueryMessage } from '../models/OwnerQueryMessage.js';
+import { computeInventoryIntelligence } from '../services/inventoryIntelligenceService.js';
+import { retrieveRelevantContext, syncBusinessRAGIndex } from '../services/ragService.js';
+import { getExperienceBasedBusinessAdvice } from '../services/businessAdvisorService.js';
 
 const IntakeState = Annotation.Root({
   businessId: Annotation({ reducer: (_, y) => y }),
@@ -1015,6 +1019,9 @@ export async function handleCustomerQuotationDecision({ accessToken, decision })
   const order = await Order.findById(fulfillmentResult.orderId).lean();
   const updatedWf = workflow ? await Workflow.findById(workflow._id).lean() : null;
 
+  // Keep RAG index up-to-date asynchronously without blocking order response
+  syncBusinessRAGIndex(quotation.businessId).catch(() => {});
+
   return {
     quotation,
     workflow: updatedWf,
@@ -1042,4 +1049,325 @@ export async function retryNotificationOnly({ businessId, notificationId }) {
     isDemoMode,
   });
   return res;
+}
+
+function classifyOwnerQuestion(question) {
+  const q = question.toLowerCase();
+  if (/top|most|best\s*sell|highest|popular|fast/.test(q)) return 'top_selling';
+  if (/run out|out of stock|shortage|low\s*stock|expir|deplet/.test(q)) return 'stockout_risk';
+  if (/restock|reorder|buy|purchase|replenish/.test(q)) return 'restock_plan';
+  if (/decreas|drop|declin|down|slow|revenue|sales\s*trend/.test(q)) return 'sales_decline';
+  if (/low demand|slow\s*mov|excess|overstock|unsold|dead\s*stock/.test(q)) return 'low_demand';
+  if (/opportun|grow|expand|advisor|suggest|start|market|new product/.test(q)) return 'opportunities';
+  return 'general_operations';
+}
+
+function buildDeterministicQueryAnswer({ question, intent, intel, pendingQuotesCount, advisorData, ragRes }) {
+  const parts = [];
+
+  if (intel.summary.totalSKUs === 0 && intel.summary.totalOrdersAnalyzed === 0) {
+    return `There is currently insufficient historical business data for "${intel.businessName}" (0 products and 0 orders in MongoDB). Add products in Inventory and complete customer orders to unlock sales trends, moving-average forecasting, and historical RAG insights.`;
+  }
+
+  if (intent === 'top_selling') {
+    if (intel.fastMovingProducts.length > 0) {
+      parts.push(
+        `Top-selling products in the last 30 days:\n` +
+          intel.fastMovingProducts
+            .slice(0, 5)
+            .map(
+              (p, i) =>
+                `${i + 1}. ${p.name} — ${p.unitsSold30d} ${p.unit}(s) sold (₹${p.revenue30d.toLocaleString('en-IN')}), ${p.currentStock} currently in stock`
+            )
+            .join('\n')
+      );
+    } else {
+      parts.push(
+        `No completed orders in the last 30 days yet (${intel.summary.totalOrdersAnalyzed} total historical orders). Once orders are confirmed, top-selling products will rank automatically.`
+      );
+    }
+  } else if (intent === 'stockout_risk' || intent === 'restock_plan') {
+    if (intel.lowStockAlerts.length > 0) {
+      parts.push(
+        `Products at low-stock or projected stockout risk (4-week Moving Average):\n` +
+          intel.lowStockAlerts
+            .map(
+              (p) =>
+                `• ${p.name}: ${p.currentStock} ${p.unit} left (threshold: ${p.lowStockThreshold}, 4-wk avg: ${p.movingAvgWeekly}/wk${
+                  p.estimatedDaysOfStockLeft !== null ? `, ~${p.estimatedDaysOfStockLeft} days left` : ''
+                }). Suggested reorder for your review: +${p.suggestedReorderQty} ${p.unit}(s).`
+            )
+            .join('\n')
+      );
+      parts.push(
+        `Note: Suggested reorder quantities require your manual approval—VyapaarAI never places purchases automatically.`
+      );
+    } else {
+      parts.push(
+        `All ${intel.summary.totalSKUs} product(s) are currently above their low-stock thresholds and have healthy stock cover.`
+      );
+    }
+  } else if (intent === 'sales_decline') {
+    const [w1, w2, w3, w4] = intel.salesTrends;
+    parts.push(
+      `Weekly sales trend from MongoDB orders:\n• ${w1.label}: ₹${w1.revenue.toLocaleString('en-IN')} (${w1.units} units)\n• ${w2.label}: ₹${w2.revenue.toLocaleString('en-IN')} (${w2.units} units)\n• ${w3.label}: ₹${w3.revenue.toLocaleString('en-IN')} (${w3.units} units)\n• ${w4.label}: ₹${w4.revenue.toLocaleString('en-IN')} (${w4.units} units)`
+    );
+    if (intel.summary.revenueChangePct !== null) {
+      parts.push(
+        `Week-over-week change (Week 4 vs Week 3): ${intel.summary.revenueChangePct > 0 ? '+' : ''}${intel.summary.revenueChangePct}%.`
+      );
+    }
+    if (intel.lowStockAlerts.length > 0) {
+      parts.push(
+        `Potential cause to check: ${intel.lowStockAlerts.length} product(s) are low or out of stock (${intel.lowStockAlerts.map((p) => p.name).join(', ')}), which can limit order fulfillment.`
+      );
+    }
+    if (pendingQuotesCount > 0) {
+      parts.push(
+        `Operational bottleneck: You currently have ${pendingQuotesCount} quotation(s) waiting in Approval Centre—approving them unlocks customer acceptance and revenue.`
+      );
+    }
+  } else if (intent === 'low_demand') {
+    if (intel.slowMovingProducts.length > 0) {
+      parts.push(
+        `Low-demand / slow-moving products (last 30 days):\n` +
+          intel.slowMovingProducts
+            .slice(0, 5)
+            .map(
+              (p) =>
+                `• ${p.name}: ${p.unitsSold30d} sold in 30d, ${p.currentStock} ${p.unit} in stock (₹${p.stockValue.toLocaleString('en-IN')} stock value)`
+            )
+            .join('\n')
+      );
+    } else {
+      parts.push('All active products had healthy movement over the last 30 days.');
+    }
+    if (intel.excessStockAlerts.length > 0) {
+      parts.push(
+        `Excess-stock alerts: ${intel.excessStockAlerts.map((p) => `${p.name} (${p.currentStock} units)`).join(', ')}.`
+      );
+    }
+  } else if (intent === 'opportunities' && advisorData) {
+    parts.push(`${advisorData.advice.headline}\n${advisorData.advice.summary}`);
+    const firstSec = advisorData.advice.sections?.[0];
+    if (firstSec) {
+      parts.push(`${firstSec.title}:\n${firstSec.points.map((pt) => `• ${pt}`).join('\n')}`);
+    }
+  } else {
+    parts.push(
+      `Operations Snapshot for ${intel.businessName}:\n• Active SKUs: ${intel.summary.totalSKUs} (Inventory value: ₹${intel.summary.totalInventoryValue.toLocaleString('en-IN')})\n• 30-day Revenue: ₹${intel.summary.revenue30d.toLocaleString('en-IN')} across ${intel.summary.unitsSold30d} units\n• Low-stock alerts: ${intel.summary.lowStockCount}\n• Quotations awaiting your approval: ${pendingQuotesCount}`
+    );
+  }
+
+  if (!intel.hasSufficientHistory) {
+    parts.push(`Data Note: ${intel.dataCoverageNote}`);
+  }
+  if (!ragRes.available && ragRes.reason) {
+    parts.push(`RAG Notice: ${ragRes.reason}`);
+  }
+
+  return parts.join('\n\n');
+}
+
+/**
+ * Main Orchestrator Business Intelligence Capability:
+ * Coordinates exact MongoDB queries, Atlas Vector Search RAG, Moving Average Forecasting,
+ * Experience-Based Advisor, and Gemini synthesis for the Owner Query Desk.
+ */
+export async function runOwnerQueryDesk({ businessId, userId, question }) {
+  const trimmed = String(question || '').trim();
+  if (!trimmed) {
+    throw new Error('Question cannot be empty.');
+  }
+
+  const { isDemoMode, model } = getAIConfigStatus();
+  const intent = classifyOwnerQuestion(trimmed);
+
+  await logAIActivity({
+    businessId,
+    agentName: 'Main Orchestrator',
+    eventType: 'agent_started',
+    title: `Owner Query Desk: "${trimmed.slice(0, 70)}${trimmed.length > 70 ? '...' : ''}"`,
+    description: `Routing to DB Analytics, Moving Average Forecasting, and Atlas Vector Search RAG (intent: ${intent}).`,
+    isDemoMode,
+  });
+
+  // Save owner question first
+  const userMsg = await OwnerQueryMessage.create({
+    businessId,
+    userId,
+    role: 'owner',
+    content: trimmed,
+    intent,
+  });
+
+  const [intel, pendingQuotesCount, recentEnquiriesCount, ragRes] = await Promise.all([
+    computeInventoryIntelligence(businessId),
+    Quotation.countDocuments({ businessId, status: 'pending_approval' }),
+    Enquiry.countDocuments({ businessId }),
+    retrieveRelevantContext({ businessId, query: trimmed, topK: 5 }),
+  ]);
+
+  let advisorData = null;
+  if (intent === 'opportunities' || intent === 'general_operations') {
+    advisorData = await getExperienceBasedBusinessAdvice(businessId, trimmed).catch(() => null);
+  }
+
+  const dataSourcesUsed = [
+    `MongoDB Exact Store Queries (${intel.summary.totalSKUs} products, ${intel.summary.totalOrdersAnalyzed} orders, ${recentEnquiriesCount} enquiries)`,
+    `Moving Average Forecasting (${intel.forecastingMethod})`,
+  ];
+  if (ragRes.usedAtlasVectorSearch) {
+    dataSourcesUsed.push(`MongoDB Atlas Vector Search RAG (${ragRes.documents.length} docs via ${ragRes.embeddingModel})`);
+  }
+  if (advisorData) {
+    dataSourcesUsed.push(`Experience-Based Business Advisor (${advisorData.businessProfile.experienceLabel})`);
+  }
+
+  const exactFactsPayload = {
+    businessName: intel.businessName,
+    hasSufficientHistory: intel.hasSufficientHistory,
+    dataCoverageNote: intel.dataCoverageNote,
+    summary: intel.summary,
+    pendingOwnerApprovals: pendingQuotesCount,
+    totalEnquiries: recentEnquiriesCount,
+    weeklySalesTrends: intel.salesTrends,
+    fastMovingProducts: intel.fastMovingProducts.slice(0, 6).map((p) => ({
+      name: p.name,
+      price: p.price,
+      currentStock: p.currentStock,
+      unitsSold30d: p.unitsSold30d,
+      revenue30d: p.revenue30d,
+      movingAvgWeekly: p.movingAvgWeekly,
+    })),
+    slowMovingProducts: intel.slowMovingProducts.slice(0, 6).map((p) => ({
+      name: p.name,
+      price: p.price,
+      currentStock: p.currentStock,
+      unitsSold30d: p.unitsSold30d,
+      stockValue: p.stockValue,
+    })),
+    lowStockAndReorderAlerts: intel.lowStockAlerts.map((p) => ({
+      name: p.name,
+      currentStock: p.currentStock,
+      threshold: p.lowStockThreshold,
+      movingAvgWeekly: p.movingAvgWeekly,
+      estimatedDaysOfStockLeft: p.estimatedDaysOfStockLeft,
+      suggestedReorderQty: p.suggestedReorderQty,
+    })),
+    excessStockAlerts: intel.excessStockAlerts.map((p) => ({
+      name: p.name,
+      currentStock: p.currentStock,
+      unitsSold30d: p.unitsSold30d,
+    })),
+  };
+
+  let answerText = '';
+  let usedGemini = false;
+
+  if (!isDemoMode) {
+    try {
+      const ragContextBlock =
+        ragRes.available && ragRes.documents.length > 0
+          ? ragRes.documents
+              .map((d, idx) => `[Source ${idx + 1}: ${d.title} | score=${d.score ?? 'N/A'}]\n${d.content}`)
+              .join('\n\n')
+          : `Atlas Vector Search status: Unavailable (${ragRes.reason || 'No documents retrieved'}).`;
+
+      const advisorBlock = advisorData
+        ? `\nExperience-Based Business Context (${advisorData.businessProfile.experienceLabel}, Goal: ${advisorData.businessProfile.goalLabel}):\n${advisorData.advice.summary}`
+        : '';
+
+      const prompt = `You are VyapaarAI's Main Orchestrator answering a business owner's operational question.
+Owner Question: "${trimmed}"
+
+STRICT GROUNDING RULES:
+1. Use ONLY the exact numbers (stock quantities, prices, revenue, order counts) from "Exact MongoDB & Forecasting Facts" below. Never calculate or guess different numbers.
+2. Use the "Retrieved Historical Context (RAG)" for qualitative context from past orders, enquiries, and quotations.
+3. If historical data is limited or insufficient, clearly state that.
+4. Never claim Atlas Vector Search retrieved documents if its status is Unavailable.
+5. Never suggest auto-purchasing inventory—state that restock/order decisions require owner review.
+6. Answer clearly in concise business English with bullet points where helpful.
+
+Exact MongoDB & Forecasting Facts:
+${JSON.stringify(exactFactsPayload, null, 2)}
+
+Retrieved Historical Context (RAG):
+${ragContextBlock}
+${advisorBlock}`;
+
+      const aiRes = await generateWithGemini(prompt);
+      if (aiRes.usedGemini && aiRes.text) {
+        answerText = aiRes.text.trim();
+        usedGemini = true;
+        dataSourcesUsed.push(`Google Gemini (${model})`);
+      }
+    } catch {
+      // Fall back to deterministic grounded answer below
+    }
+  }
+
+  if (!answerText) {
+    answerText = buildDeterministicQueryAnswer({
+      question: trimmed,
+      intent,
+      intel,
+      pendingQuotesCount,
+      advisorData,
+      ragRes,
+    });
+    dataSourcesUsed.push('Deterministic Operations Summary (Demo Mode)');
+  }
+
+  // Build transparent sources list for the UI
+  const sources = [
+    ...(ragRes.documents || []).map((d) => ({
+      kind: 'rag_document',
+      sourceType: d.sourceType,
+      sourceId: d.sourceId,
+      title: d.title,
+      snippet: d.content.slice(0, 180) + (d.content.length > 180 ? '...' : ''),
+      score: d.score,
+    })),
+    {
+      kind: 'mongodb_metrics',
+      sourceType: 'analytics',
+      title: 'Live MongoDB Inventory & Order Metrics',
+      snippet: `${intel.summary.totalSKUs} SKUs, ${intel.summary.totalOrdersAnalyzed} orders, ₹${intel.summary.revenue30d.toLocaleString('en-IN')} 30-day revenue, ${intel.summary.lowStockCount} low-stock alert(s).`,
+      score: null,
+    },
+  ];
+
+  const assistantMsg = await OwnerQueryMessage.create({
+    businessId,
+    userId,
+    role: 'assistant',
+    content: answerText,
+    intent,
+    sources,
+    dataSourcesUsed,
+    ragStatus: {
+      available: ragRes.available,
+      usedAtlasVectorSearch: ragRes.usedAtlasVectorSearch,
+      usedEmbeddings: ragRes.usedEmbeddings,
+      reason: ragRes.reason || '',
+      retrievedCount: ragRes.documents?.length || 0,
+    },
+    isDemoMode: !usedGemini,
+  });
+
+  await logAIActivity({
+    businessId,
+    agentName: 'Main Orchestrator',
+    eventType: 'agent_completed',
+    title: `Query Desk answered (${intent.replace(/_/g, ' ')})`,
+    description: `Sources: ${dataSourcesUsed.join(' · ')}`,
+    severity: 'success',
+    isDemoMode: !usedGemini,
+  });
+
+  return {
+    userMessage: userMsg,
+    assistantMessage: assistantMsg,
+  };
 }

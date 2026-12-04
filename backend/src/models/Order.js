@@ -17,6 +17,7 @@ const orderSchema = new mongoose.Schema(
     orderNumber: { type: String, required: true, unique: true },
     quotationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Quotation', required: true, unique: true },
     enquiryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Enquiry', required: true },
+    customerUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
     customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer' },
     customerName: { type: String, required: true },
     customerPhone: { type: String, default: '' },

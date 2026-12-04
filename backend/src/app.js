@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { dbHealthGuard } from './middleware/dbGuard.js';
 import authRoutes from './routes/authRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
+import customerRoutes from './routes/customerRoutes.js';
 import ownerRoutes from './routes/ownerRoutes.js';
 import systemRoutes from './routes/systemRoutes.js';
 
@@ -32,6 +33,7 @@ export function createApp() {
   app.use('/api', systemRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/public', publicRoutes);
+  app.use('/api/customer', customerRoutes);
   app.use('/api/owner', ownerRoutes);
 
   app.use((req, res) => {

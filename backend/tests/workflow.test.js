@@ -304,3 +304,165 @@ test('Error scenarios: missing info, duplicate enquiry, shortage, owner/customer
   const dbRestoredRes = await api('/api/public/stores');
   assert.equal(dbRestoredRes.status, 200);
 });
+
+test('Customer & Owner auth separation, experience-based registration, RAG status, Query Desk, Inventory Forecasting & Advisor', async () => {
+  // 1. Customer Registration & Login + Role Isolation
+  const custReg = await api('/api/auth/customer/register', {
+    method: 'POST',
+    body: {
+      name: 'Riya Kapoor',
+      email: 'riya.buyer@example.com',
+      password: 'Password123!',
+      phone: '+91 98700 11223',
+      city: 'Mumbai',
+    },
+  });
+  assert.equal(custReg.status, 201);
+  assert.equal(custReg.data.user.role, 'customer');
+  const customerToken = custReg.data.token;
+
+  // Customer cannot access owner routes (403)
+  const customerBlockedFromOwner = await api('/api/owner/dashboard', { token: customerToken });
+  assert.equal(customerBlockedFromOwner.status, 403);
+
+  // Customer cannot log in via Owner Login endpoint (403)
+  const customerViaOwnerLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'riya.buyer@example.com', password: 'Password123!' },
+  });
+  assert.equal(customerViaOwnerLogin.status, 403);
+
+  // Logged-in customer submits enquiry to Fashion Hub and sees it in Customer Portal
+  const custEnq = await api('/api/public/stores/fashion-hub/enquiries', {
+    method: 'POST',
+    token: customerToken,
+    body: {
+      customerName: 'Riya Kapoor',
+      customerPhone: '+91 98700 11223',
+      customerEmail: 'riya.buyer@example.com',
+      message: 'I need 2 Cotton Casual Shirts tomorrow',
+    },
+  });
+  assert.equal(custEnq.status, 201);
+  const custPortal = await api('/api/customer/portal', { token: customerToken });
+  assert.equal(custPortal.status, 200);
+  assert.ok(custPortal.data.enquiries.length >= 1);
+  assert.ok(custPortal.data.quotations.length >= 1);
+
+  // 2. Owner Registration with Business Experience, Location, PIN, Main Goal + Update Settings
+  const ownerReg = await api('/api/auth/register', {
+    method: 'POST',
+    body: {
+      ownerName: 'Karan Joshi',
+      email: 'karan@newstartup.in',
+      password: 'Password123!',
+      businessName: 'Karan Gadgets Hub',
+      categories: ['electronics'],
+      businessExperience: 'planning',
+      country: 'India',
+      state: 'Maharashtra',
+      city: 'Pune',
+      pinCode: '411001',
+      mainGoal: 'find_profitable_products',
+    },
+  });
+  assert.equal(ownerReg.status, 201);
+  assert.equal(ownerReg.data.business.businessExperience, 'planning');
+  assert.equal(ownerReg.data.business.pinCode, '411001');
+  const newOwnerToken = ownerReg.data.token;
+
+  // Owner cannot access customer portal (403)
+  const ownerBlockedFromCust = await api('/api/customer/portal', { token: newOwnerToken });
+  assert.equal(ownerBlockedFromCust.status, 403);
+
+  // New owner updates settings
+  const updatedSettings = await api('/api/owner/settings', {
+    method: 'PUT',
+    token: newOwnerToken,
+    body: { businessExperience: 'less_than_6_months', mainGoal: 'increase_sales' },
+  });
+  assert.equal(updatedSettings.status, 200);
+  assert.equal(updatedSettings.data.business.businessExperience, 'less_than_6_months');
+
+  // 3. Experience-Based AI Business Advisor across 3 tiers
+  const freshMartLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'amit@freshmart.in', password: 'DemoPassword123!' },
+  });
+  const abcLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'rajesh@abcmobile.in', password: 'DemoPassword123!' },
+  });
+  const fhLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'priya@fashionhub.in', password: 'DemoPassword123!' },
+  });
+
+  const [freshAdvice, abcAdvice, fhAdvice] = await Promise.all([
+    api('/api/owner/advisor', { token: freshMartLogin.data.token }),
+    api('/api/owner/advisor', { token: abcLogin.data.token }),
+    api('/api/owner/advisor', { token: fhLogin.data.token }),
+  ]);
+  assert.equal(freshAdvice.data.tier, 'new_startup');
+  assert.equal(abcAdvice.data.tier, 'growing');
+  assert.equal(fhAdvice.data.tier, 'existing');
+  assert.ok(freshAdvice.data.marketInfoAttribution.source);
+  assert.ok(freshAdvice.data.marketInfoAttribution.date);
+
+  // 4. Genuine RAG Sync & Honest Status (does not pretend Atlas Vector Search is active in memory_demo)
+  const ragSync = await api('/api/owner/rag/sync', {
+    method: 'POST',
+    token: abcLogin.data.token,
+    body: {},
+  });
+  assert.equal(ragSync.status, 200);
+  assert.ok(ragSync.data.syncedCount >= 5);
+  assert.equal(ragSync.data.status.available, false);
+
+  // 5. Owner Query Desk + History
+  const askRes = await api('/api/owner/query-desk/ask', {
+    method: 'POST',
+    token: abcLogin.data.token,
+    body: { question: 'Which products are selling the most?' },
+  });
+  assert.equal(askRes.status, 200);
+  assert.ok(askRes.data.assistantMessage.content.length > 20);
+  assert.equal(askRes.data.assistantMessage.ragStatus.usedAtlasVectorSearch, false);
+
+  const histRes = await api('/api/owner/query-desk/history', { token: abcLogin.data.token });
+  assert.equal(histRes.status, 200);
+  assert.equal(histRes.data.messages.length, 2);
+
+  // 6. AI Inventory Intelligence & Reorder Review (does NOT modify stock automatically)
+  const intelRes = await api('/api/owner/inventory-insights', { token: abcLogin.data.token });
+  assert.equal(intelRes.status, 200);
+  assert.ok(intelRes.data.insights.salesTrends.length === 4);
+  assert.ok(intelRes.data.aiExplanation.explanation.length > 10);
+
+  const firstSuggestion = intelRes.data.insights.reorderSuggestions[0];
+  if (firstSuggestion) {
+    const stockBefore = firstSuggestion.currentStock;
+    const revRes = await api('/api/owner/inventory-insights/reorder-review', {
+      method: 'POST',
+      token: abcLogin.data.token,
+      body: {
+        productId: firstSuggestion.productId,
+        status: 'approved_for_manual_po',
+        suggestedQty: firstSuggestion.suggestedReorderQty,
+      },
+    });
+    assert.equal(revRes.status, 200);
+    const prodAfter = await Product.findById(firstSuggestion.productId).lean();
+    assert.equal(prodAfter.stock, stockBefore);
+  }
+
+  // 7. Business Analytics & Upgraded AI Activity Centre
+  const analyticsRes = await api('/api/owner/analytics', { token: abcLogin.data.token });
+  assert.equal(analyticsRes.status, 200);
+  assert.ok(analyticsRes.data.analytics.kpis.totalRevenue > 0);
+
+  const activityRes = await api('/api/owner/activities', { token: abcLogin.data.token });
+  assert.equal(activityRes.status, 200);
+  assert.ok(activityRes.data.activeAgentState);
+  assert.ok(activityRes.data.pendingApprovals);
+});

@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const enquirySchema = new mongoose.Schema(
   {
     businessId: { type: String, required: true, index: true },
+    customerUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
     customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer' },
     customerName: { type: String, required: true, trim: true },
     customerPhone: { type: String, trim: true, default: '' },

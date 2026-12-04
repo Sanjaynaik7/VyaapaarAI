@@ -102,6 +102,7 @@ export async function runOrderManagementAgent({ businessId, quotationId, enquiry
       orderNumber,
       quotationId: quotation._id,
       enquiryId: quotation.enquiryId,
+      customerUserId: quotation.customerUserId || enquiry?.customerUserId || undefined,
       customerId: quotation.customerId,
       customerName: quotation.customerName,
       customerPhone: quotation.customerPhone,

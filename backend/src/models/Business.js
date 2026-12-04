@@ -18,6 +18,33 @@ const businessSchema = new mongoose.Schema(
     isPopular: { type: Boolean, default: false },
     popularityScore: { type: Number, default: 50 },
     manualBenchmarkMinutes: { type: Number, default: 25, min: 1 },
+    businessExperience: {
+      type: String,
+      enum: [
+        'planning',
+        'less_than_6_months',
+        '6_months_to_1_year',
+        '1_to_3_years',
+        '3_to_5_years',
+        'more_than_5_years',
+      ],
+      default: '1_to_3_years',
+    },
+    country: { type: String, trim: true, default: 'India' },
+    state: { type: String, trim: true, default: '' },
+    city: { type: String, trim: true, default: '' },
+    pinCode: { type: String, trim: true, default: '' },
+    mainGoal: {
+      type: String,
+      enum: [
+        'increase_sales',
+        'improve_inventory',
+        'reduce_expenses',
+        'find_profitable_products',
+        'expand',
+      ],
+      default: 'increase_sales',
+    },
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true }

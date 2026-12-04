@@ -71,7 +71,7 @@ export default function HomePage() {
             </h1>
             <p className="mt-4 text-base text-slate-600 sm:text-lg">
               Discover trusted local stores, ask for products in plain English, get instant inventory-verified
-              quotations approved by the store owner, and track orders effortlessly.
+              quotations approved by the store owner, and confirm orders seamlessly.
             </p>
 
             {/* Search Bar */}
@@ -100,7 +100,7 @@ export default function HomePage() {
             <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-slate-500">
               <span className="inline-flex items-center gap-1">
                 <Bot className="h-4 w-4 text-indigo-600" />
-                No Customer Signup Needed
+                Guest or Registered Customer
               </span>
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />

@@ -5,7 +5,7 @@ const businessDocumentSchema = new mongoose.Schema(
     businessId: { type: String, required: true, index: true },
     sourceType: {
       type: String,
-      enum: ['product', 'order', 'quotation', 'enquiry', 'inventory_summary', 'activity'],
+      enum: ['product', 'order', 'quotation', 'enquiry', 'inventory_summary', 'activity', 'sales_record', 'historical_sale'],
       required: true,
     },
     sourceId: { type: String, required: true },

@@ -1090,10 +1090,35 @@ router.post('/historical-sales/bulk', salesUpload.single('file'), async (req, re
 
       const sku = normalizedRow.sku || normalizedRow.productid || normalizedRow.product_id || '';
 
-      const quantity = Number(normalizedRow.quantity ?? normalizedRow.qty ?? '');
-      const unitPrice = Number(normalizedRow.unitprice ?? normalizedRow.price ?? normalizedRow.sellingprice ?? '');
+      // Support various column name formats for quantity
+      const quantity = Number(
+        normalizedRow.quantity ??
+        normalizedRow.qty ??
+        normalizedRow.unitssold ??
+        normalizedRow.units ??
+        normalizedRow.sold ??
+        ''
+      );
+
+      // Support various column name formats for unit price
+      const unitPrice = Number(
+        normalizedRow.unitprice ??
+        normalizedRow.price ??
+        normalizedRow.sellingprice ??
+        normalizedRow.unitpriceinr ??
+        normalizedRow.unitpriceinr ??
+        ''
+      );
+
       const purchaseCost = Number(normalizedRow.purchasecost ?? normalizedRow.cost ?? normalizedRow.purchase_cost ?? 0);
-      const rawDate = normalizedRow.saledate || normalizedRow.date || normalizedRow.transactiondate;
+
+      // Support various date formats including Month column
+      const rawDate =
+        normalizedRow.saledate ||
+        normalizedRow.date ||
+        normalizedRow.transactiondate ||
+        normalizedRow.month ||
+        normalizedRow.salemonth;
 
       // Optional fields
       const customerName = normalizedRow.customername || normalizedRow.customern || normalizedRow.clientname || '';
@@ -1124,21 +1149,38 @@ router.post('/historical-sales/bulk', salesUpload.single('file'), async (req, re
         return;
       }
 
-      // Parse date - accept YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY
+      // Parse date - accept YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY, and Month formats like "January 2024"
       let saleDate;
       const dateStr = String(rawDate).trim();
       const isoMatch = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       const dmyMatch = dateStr.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/);
+      const monthYearMatch = dateStr.match(/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{4})$/i);
+
       if (isoMatch) {
         saleDate = new Date(`${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`);
       } else if (dmyMatch) {
         saleDate = new Date(`${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`);
+      } else if (monthYearMatch) {
+        // Convert month name to number and use 1st day of month
+        const monthNames = {
+          jan: 1, february: 2, feb: 2, mar: 3, march: 3, apr: 4, april: 4,
+          may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8,
+          sep: 9, september: 9, sept: 9, oct: 10, october: 10,
+          nov: 11, november: 11, dec: 12, december: 12
+        };
+        const monthStr = monthYearMatch[1].toLowerCase();
+        const monthNum = monthNames[monthStr];
+        if (monthNum) {
+          saleDate = new Date(`${monthYearMatch[2]}-${String(monthNum).padStart(2, '0')}-01`);
+        } else {
+          saleDate = new Date(dateStr); // fallback
+        }
       } else {
         saleDate = new Date(dateStr); // fallback
       }
 
       if (!saleDate || Number.isNaN(saleDate.getTime()) || saleDate > new Date()) {
-        errors.push({ row: rowNum, field: 'sale_date', message: 'Invalid sale_date format or future date. Use YYYY-MM-DD or DD/MM/YYYY.' });
+        errors.push({ row: rowNum, field: 'sale_date', message: 'Invalid sale_date format or future date. Use YYYY-MM-DD, DD/MM/YYYY, or Month YYYY (e.g., January 2024).' });
         return;
       }
 

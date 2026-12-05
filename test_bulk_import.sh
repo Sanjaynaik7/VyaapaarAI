@@ -1,0 +1,2 @@
+#!/bin/bash
+curl -s -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2YjEzMDNlMGY2OWM3YjU3YTU2ZjIyNWQiLCJlbWFpbCI6InJhamVzaEBhYmNtb2JpbGUuaW4iLCJyb2xlIjoib3duZXIiLCJidXNpbmVzc0lkIjoiYWJjLW1vYmlsZS1zdG9yZSIsImlhdCI6MTc5NjQzMjQzMCwiZXhwIjoxNzk3MDM3MjMwfQ.M73q3FSStWJt1_JBdttalVChh6rrW78R4zw-my5wQNY" -F "file=@backend/test_historical_sales.csv" http://localhost:5000/api/owner/historical-sales/bulk

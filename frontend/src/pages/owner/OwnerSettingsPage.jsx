@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import * as XLSX from 'xlsx';
 import {
   Save,
   ShieldAlert,
@@ -205,22 +206,20 @@ export default function OwnerSettingsPage() {
     setSalesData((prev) => ({ ...prev, preview: null, previewError: null, showPreview: true }));
 
     try {
-      // Parse file for preview on client side
-      const text = await file.text();
-      const lines = text.split('\n').filter(l => l.trim());
-      if (lines.length === 0) throw new Error('Empty file');
+      const arrayBuffer = await file.arrayBuffer();
+      const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+      const firstSheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheetName];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
 
-      const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
-      const previewRows = lines.slice(1, 6).map(line => {
-        const values = line.split(',').map(v => v.trim().replace(/"/g, ''));
-        const row = {};
-        headers.forEach((h, i) => { row[h] = values[i] || ''; });
-        return row;
-      });
+      if (jsonData.length === 0) throw new Error('Empty file');
+
+      const headers = Object.keys(jsonData[0]);
+      const previewRows = jsonData.slice(0, 5);
 
       setSalesData((prev) => ({
         ...prev,
-        preview: { headers, rows: previewRows, totalRows: lines.length - 1, file },
+        preview: { headers, rows: previewRows, totalRows: jsonData.length, file },
         showPreview: true
       }));
     } catch (err) {

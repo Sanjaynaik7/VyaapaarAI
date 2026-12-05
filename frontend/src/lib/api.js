@@ -25,7 +25,7 @@ export async function apiRequest(path, options = {}) {
   const token = skipAuth ? null : resolveToken(path, authScope);
 
   const headers = {
-    'Content-Type': 'application/json',
+    ...(options.isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...extraHeaders,
   };
   if (token) {

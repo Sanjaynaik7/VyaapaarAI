@@ -21,7 +21,7 @@ import {
   Eye,
   RotateCcw,
 } from 'lucide-react';
-import { apiRequest } from '../../lib/api';
+import { apiRequest, OWNER_TOKEN_KEY } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 
 export default function OwnerSettingsPage() {
@@ -184,9 +184,23 @@ export default function OwnerSettingsPage() {
     }
   }, []);
 
+  useEffect(() => {
+    if (showHistoricalSales) {
+      fetchSalesStats();
+      fetchSalesList();
+    }
+  }, [showHistoricalSales, fetchSalesStats, fetchSalesList]);
+
   const downloadTemplate = async () => {
     try {
-      const res = await fetch('/api/owner/historical-sales/template');
+      const token = localStorage.getItem(OWNER_TOKEN_KEY);
+      const apiBase = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${apiBase}/api/owner/historical-sales/template`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        throw new Error('Failed to download template');
+      }
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');

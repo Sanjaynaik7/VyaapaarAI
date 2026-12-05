@@ -5,6 +5,7 @@ import { Enquiry } from '../models/Enquiry.js';
 import { Workflow } from '../models/Workflow.js';
 import { Business } from '../models/Business.js';
 import { ReorderReview } from '../models/ReorderReview.js';
+import { HistoricalSale } from '../models/HistoricalSale.js';
 import { generateWithGemini, getAIConfigStatus } from '../agents/aiClient.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,10 +15,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * strictly from MongoDB records for `businessId`.
  */
 export async function computeInventoryIntelligence(businessId) {
-  const [business, products, orders, reviews] = await Promise.all([
+  const [business, products, orders, historicalSales, reviews] = await Promise.all([
     Business.findOne({ businessId }).lean(),
     Product.find({ businessId }).sort({ name: 1 }).lean(),
     Order.find({ businessId, status: { $ne: 'cancelled' } }).sort({ createdAt: 1 }).lean(),
+    HistoricalSale.find({ businessId }).sort({ saleDate: 1 }).lean(),
     ReorderReview.find({ businessId }).lean(),
   ]);
 
@@ -91,6 +93,39 @@ export async function computeInventoryIntelligence(businessId) {
       if (bucketIdx !== -1) {
         st.weeklyUnits[bucketIdx] += qty;
       }
+    }
+  }
+
+  for (const sale of historicalSales) {
+    const t = new Date(sale.saleDate).getTime();
+    const bucketIdx = weeklyBuckets.findIndex((b) => t >= b.start && t <= b.end);
+    if (bucketIdx !== -1) {
+      weeklyBuckets[bucketIdx].revenue += sale.totalAmount || 0;
+      weeklyBuckets[bucketIdx].orders += 1;
+    }
+
+    const pid = sale.productId?.toString();
+    const qty = Number(sale.quantity) || 0;
+    const lineTotal = Number(sale.totalAmount) || 0;
+    if (bucketIdx !== -1) {
+      weeklyBuckets[bucketIdx].units += qty;
+    }
+
+    if (!pid || !productStats.has(pid)) continue;
+    const st = productStats.get(pid);
+    st.unitsAllTime += qty;
+    st.revenueAllTime += lineTotal;
+    st.orderCount += 1;
+    if (!st.lastSoldAt || t > st.lastSoldAt) st.lastSoldAt = t;
+
+    if (t >= window30Start) {
+      st.units30d += qty;
+      st.revenue30d += lineTotal;
+    }
+    if (t >= window14Start) st.units14d += qty;
+    if (t >= window7Start) st.units7d += qty;
+    if (bucketIdx !== -1) {
+      st.weeklyUnits[bucketIdx] += qty;
     }
   }
 
@@ -201,13 +236,14 @@ export async function computeInventoryIntelligence(businessId) {
     revenueTrendDirection = 'up';
   }
 
-  const hasSufficientHistory = orders.length >= 3;
+  const totalOrders = orders.length + historicalSales.length;
+  const hasSufficientHistory = totalOrders >= 3;
   const dataCoverageNote =
-    orders.length === 0
+    totalOrders === 0
       ? 'No completed or confirmed orders recorded yet. Demand forecasting will become accurate as orders are placed.'
-      : orders.length < 3
-        ? `Limited historical data (${orders.length} order(s) recorded). Forecasts use early averages and will stabilize after 3+ orders.`
-        : `Forecasting computed using a 4-week Moving Average across ${orders.length} confirmed/delivered order(s).`;
+      : totalOrders < 3
+        ? `Limited historical data (${totalOrders} order(s) recorded). Forecasts use early averages and will stabilize after 3+ orders.`
+        : `Forecasting computed using a 4-week Moving Average across ${totalOrders} confirmed/delivered order(s).`;
 
   return {
     businessName: business?.name || businessId,
@@ -224,7 +260,7 @@ export async function computeInventoryIntelligence(businessId) {
       excessStockCount: excessStockAlerts.length,
       fastMovingCount: fastMovingProducts.length,
       slowMovingCount: slowMovingProducts.length,
-      totalOrdersAnalyzed: orders.length,
+      totalOrdersAnalyzed: totalOrders,
       revenue30d: productInsights.reduce((s, p) => s + p.revenue30d, 0),
       unitsSold30d: productInsights.reduce((s, p) => s + p.unitsSold30d, 0),
       revenueTrendDirection,

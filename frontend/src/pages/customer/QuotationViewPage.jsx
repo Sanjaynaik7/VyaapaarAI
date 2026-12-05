@@ -70,10 +70,10 @@ export default function QuotationViewPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-cream">
         <CustomerNavbar />
         <div className="mx-auto max-w-3xl px-4 py-12">
-          <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-64 animate-pulse rounded-2xl bg-pale-sage" />
         </div>
       </div>
     );
@@ -81,12 +81,12 @@ export default function QuotationViewPage() {
 
   if (!data?.quotation) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-cream">
         <CustomerNavbar />
         <div className="mx-auto max-w-xl px-4 py-16 text-center">
           <AlertTriangle className="mx-auto h-10 w-10 text-rose-500" />
-          <h1 className="mt-3 text-xl font-bold text-slate-900">Quotation Unavailable</h1>
-          <p className="mt-1 text-sm text-slate-600">{error || 'Invalid quotation token.'}</p>
+          <h1 className="mt-3 text-xl font-bold text-charcoal">Quotation Unavailable</h1>
+          <p className="mt-1 text-sm text-muted-sage">{error || 'Invalid quotation token.'}</p>
         </div>
       </div>
     );
@@ -96,27 +96,27 @@ export default function QuotationViewPage() {
   const canCustomerAct = ['approved', 'modified_and_approved'].includes(quotation.status);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-cream">
       <CustomerNavbar />
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 space-y-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+        <div className="rounded-2xl border border-beige-border bg-ivory p-6 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-beige-border pb-5">
             <div>
-              <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600">
+              <div className="flex items-center gap-2 text-xs font-semibold text-sage">
                 <FileText className="h-4 w-4" />
                 SECURE QUOTATION
               </div>
-              <h1 className="mt-1 text-2xl font-extrabold text-slate-900">
+              <h1 className="mt-1 text-2xl font-extrabold text-charcoal">
                 {quotation.quotationNumber}
               </h1>
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
-                <Store className="h-4 w-4 text-slate-400" />
-                From <strong className="text-slate-800">{business?.name}</strong> ({business?.location})
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-sage">
+                <Store className="h-4 w-4 text-muted-sage" />
+                From <strong className="text-charcoal">{business?.name}</strong> ({business?.location})
               </p>
             </div>
             <span
               className={`rounded-full border px-3 py-1 text-xs font-bold uppercase ${
-                STATUS_BADGE_STYLES[quotation.status] || 'bg-slate-100 text-slate-700'
+                STATUS_BADGE_STYLES[quotation.status] || 'bg-cream text-muted-sage border-beige-border'
               }`}
             >
               {quotation.status.replace(/_/g, ' ')}
@@ -158,17 +158,17 @@ export default function QuotationViewPage() {
           )}
 
           {/* Customer & Delivery Info */}
-          <div className="mt-5 grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2 text-sm">
+          <div className="mt-5 grid gap-4 rounded-xl bg-pale-sage/40 p-4 sm:grid-cols-2 text-sm">
             <div>
-              <p className="text-xs font-semibold uppercase text-slate-400">Prepared For</p>
-              <p className="mt-1 font-semibold text-slate-900">{quotation.customerName}</p>
-              {quotation.customerPhone && <p className="text-xs text-slate-600">{quotation.customerPhone}</p>}
+              <p className="text-xs font-semibold uppercase text-muted-sage">Prepared For</p>
+              <p className="mt-1 font-semibold text-charcoal">{quotation.customerName}</p>
+              {quotation.customerPhone && <p className="text-xs text-muted-sage">{quotation.customerPhone}</p>}
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase text-slate-400">Delivery</p>
-              <p className="mt-1 font-semibold text-slate-900">{quotation.deliveryDetails || 'Standard'}</p>
+              <p className="text-xs font-semibold uppercase text-muted-sage">Delivery</p>
+              <p className="mt-1 font-semibold text-charcoal">{quotation.deliveryDetails || 'Standard'}</p>
               {quotation.ownerNotes && (
-                <p className="text-xs text-indigo-700 mt-1">Owner note: {quotation.ownerNotes}</p>
+                <p className="text-xs text-forest mt-1">Owner note: {quotation.ownerNotes}</p>
               )}
             </div>
           </div>
@@ -177,20 +177,20 @@ export default function QuotationViewPage() {
           <div className="mt-6 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-xs font-semibold uppercase text-slate-400">
+                <tr className="border-b border-beige-border text-xs font-semibold uppercase text-muted-sage">
                   <th className="pb-2">Product</th>
                   <th className="pb-2 text-right">Qty</th>
                   <th className="pb-2 text-right">Unit Price</th>
                   <th className="pb-2 text-right">Line Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-beige-border">
                 {quotation.items.map((item, idx) => (
                   <tr key={idx}>
-                    <td className="py-3 font-medium text-slate-900">{item.productName}</td>
-                    <td className="py-3 text-right text-slate-700">{item.quantity}</td>
-                    <td className="py-3 text-right text-slate-700">{formatINR(item.unitPrice)}</td>
-                    <td className="py-3 text-right font-semibold text-slate-900">
+                    <td className="py-3 font-medium text-charcoal">{item.productName}</td>
+                    <td className="py-3 text-right text-muted-sage">{item.quantity}</td>
+                    <td className="py-3 text-right text-muted-sage">{formatINR(item.unitPrice)}</td>
+                    <td className="py-3 text-right font-semibold text-charcoal">
                       {formatINR(item.lineTotal)}
                     </td>
                   </tr>
@@ -200,8 +200,8 @@ export default function QuotationViewPage() {
           </div>
 
           {/* Totals */}
-          <div className="mt-4 border-t border-slate-200 pt-4 space-y-1.5 text-sm">
-            <div className="flex justify-between text-slate-600">
+          <div className="mt-4 border-t border-beige-border pt-4 space-y-1.5 text-sm">
+            <div className="flex justify-between text-muted-sage">
               <span>Subtotal</span>
               <span>{formatINR(quotation.subtotal)}</span>
             </div>
@@ -211,20 +211,20 @@ export default function QuotationViewPage() {
                 <span>- {formatINR(quotation.discountAmount)}</span>
               </div>
             )}
-            <div className="flex justify-between text-lg font-extrabold text-slate-900 pt-1">
+            <div className="flex justify-between text-lg font-extrabold text-charcoal pt-1">
               <span>Total Payable</span>
-              <span className="text-indigo-600">{formatINR(quotation.totalAmount)}</span>
+              <span className="text-forest">{formatINR(quotation.totalAmount)}</span>
             </div>
           </div>
 
           {/* Actions */}
           {canCustomerAct && (
-            <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
+            <div className="mt-6 flex flex-col gap-3 border-t border-beige-border pt-5 sm:flex-row">
               <button
                 type="button"
                 disabled={actionLoading}
                 onClick={() => handleDecision('accept')}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-ivory shadow-sm transition hover:bg-emerald-hover disabled:opacity-60 cursor-pointer"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {actionLoading ? 'Confirming Order...' : 'Accept Quotation & Place Order'}
@@ -233,7 +233,7 @@ export default function QuotationViewPage() {
                 type="button"
                 disabled={actionLoading}
                 onClick={() => handleDecision('decline')}
-                className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="flex items-center justify-center gap-2 rounded-xl border border-beige-border bg-ivory px-5 py-3 text-sm font-semibold text-charcoal hover:bg-pale-sage/40 cursor-pointer"
               >
                 <XCircle className="h-4 w-4 text-rose-500" />
                 Decline

@@ -57,36 +57,36 @@ export default function OwnerOrdersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-900">Orders</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-2xl font-extrabold text-charcoal">Orders</h1>
+        <p className="text-sm text-muted-sage">
           Orders created only after owner approval and customer acceptance, with atomic stock deduction
         </p>
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3.5 text-xs font-medium text-indigo-800">
+        <div className="rounded-xl border border-sage/35 bg-pale-sage/60 p-3.5 text-xs font-medium text-forest">
           {feedback}
         </div>
       )}
 
       {loading ? (
-        <div className="h-48 animate-pulse rounded-2xl bg-slate-200" />
+        <div className="h-48 animate-pulse rounded-2xl bg-pale-sage" />
       ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-          <ShoppingBag className="mx-auto h-10 w-10 text-slate-300" />
-          <p className="mt-2 text-sm text-slate-500">No confirmed orders yet.</p>
+        <div className="rounded-2xl border border-dashed border-beige-border bg-ivory p-12 text-center">
+          <ShoppingBag className="mx-auto h-10 w-10 text-muted-sage/50" />
+          <p className="mt-2 text-sm text-muted-sage">No confirmed orders yet.</p>
         </div>
       ) : (
         <div className="space-y-4">
           {orders.map((ord) => (
-            <div key={ord._id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div key={ord._id} className="rounded-2xl border border-beige-border bg-ivory p-5 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <h3 className="text-base font-extrabold text-slate-900">{ord.orderNumber}</h3>
+                    <h3 className="text-base font-extrabold text-charcoal">{ord.orderNumber}</h3>
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                        STATUS_BADGE_STYLES[ord.status] || 'bg-slate-100 text-slate-700'
+                        STATUS_BADGE_STYLES[ord.status] || 'bg-cream text-muted-sage border-beige-border'
                       }`}
                     >
                       {ord.status}
@@ -98,21 +98,21 @@ export default function OwnerOrdersPage() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Customer: <strong className="text-slate-700">{ord.customerName}</strong>{' '}
+                  <p className="mt-1 text-xs text-muted-sage">
+                    Customer: <strong className="text-charcoal">{ord.customerName}</strong>{' '}
                     {ord.customerPhone ? `(${ord.customerPhone})` : ''} · Delivery: {ord.deliveryDetails}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="text-lg font-extrabold text-indigo-600">
+                  <span className="text-lg font-extrabold text-forest">
                     {formatINR(ord.totalAmount)}
                   </span>
                   <select
                     disabled={updatingId === ord._id}
                     value={ord.status}
                     onChange={(e) => handleStatusChange(ord._id, e.target.value)}
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none"
+                    className="rounded-xl border border-beige-border bg-ivory px-3 py-1.5 text-xs font-semibold text-charcoal focus:border-forest focus:outline-none"
                   >
                     <option value="confirmed">Confirmed</option>
                     <option value="packed">Packed</option>
@@ -125,22 +125,22 @@ export default function OwnerOrdersPage() {
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {ord.items.map((it, idx) => (
-                  <span key={idx} className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs text-slate-700">
+                  <span key={idx} className="rounded-lg bg-pale-sage/60 px-2.5 py-1 text-xs text-charcoal">
                     {it.quantity} × {it.productName} = {formatINR(it.lineTotal)}
                   </span>
                 ))}
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+              <div className="mt-4 flex items-center justify-between border-t border-beige-border pt-3 text-xs">
                 <Link
                   to={`/track/${ord.trackingToken}`}
                   target="_blank"
-                  className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-forest hover:underline"
                 >
                   Customer Order Tracking Link
                   <ExternalLink className="h-3.5 w-3.5" />
                 </Link>
-                <span className="text-slate-400">{new Date(ord.createdAt).toLocaleString()}</span>
+                <span className="text-muted-sage">{new Date(ord.createdAt).toLocaleString()}</span>
               </div>
             </div>
           ))}

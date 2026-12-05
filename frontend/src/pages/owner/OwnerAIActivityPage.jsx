@@ -116,8 +116,8 @@ export default function OwnerAIActivityPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">AI Activity Centre</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-extrabold text-charcoal">AI Activity Centre</h1>
+          <p className="text-sm text-muted-sage">
             Real-time Socket.IO monitor of active agents, workflow status, approvals, and error recovery
           </p>
         </div>
@@ -130,8 +130,8 @@ export default function OwnerAIActivityPage() {
               onClick={() => setSeverityFilter(sev)}
               className={`rounded-full px-3 py-1 text-xs font-semibold capitalize cursor-pointer ${
                 severityFilter === sev
-                  ? 'bg-indigo-600 text-white'
-                  : 'border border-slate-200 bg-white text-slate-600'
+                  ? 'bg-forest text-ivory'
+                  : 'border border-beige-border bg-ivory text-muted-sage hover:text-charcoal'
               }`}
             >
               {sev}
@@ -142,68 +142,68 @@ export default function OwnerAIActivityPage() {
 
       {/* Live Agent & Status Summary Cards */}
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-indigo-200 bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-sage/35 bg-ivory p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+            <span className="text-xs font-bold uppercase tracking-wider text-forest">
               Active Agent
             </span>
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 activeAgentState.isWorking
                   ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-slate-100 text-slate-600'
+                  : 'bg-cream text-muted-sage'
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  activeAgentState.isWorking ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                  activeAgentState.isWorking ? 'bg-emerald-500 animate-pulse' : 'bg-muted-sage'
                 }`}
               />
               {activeAgentState.isWorking ? 'Working' : 'Standby'}
             </span>
           </div>
           <div className="mt-2 flex items-center gap-2">
-            <Cpu className="h-5 w-5 text-indigo-600 shrink-0" />
-            <p className="text-sm font-extrabold text-slate-900">{activeAgentState.currentAgent}</p>
+            <Cpu className="h-5 w-5 text-forest shrink-0" />
+            <p className="text-sm font-extrabold text-charcoal">{activeAgentState.currentAgent}</p>
           </div>
-          <p className="mt-1 text-xs text-slate-600 line-clamp-2">{activeAgentState.currentTask}</p>
+          <p className="mt-1 text-xs text-muted-sage line-clamp-2">{activeAgentState.currentTask}</p>
         </div>
 
-        <div className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-amber-200 bg-ivory p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
               Pending Owner Approvals
             </span>
             <CheckSquare className="h-4 w-4 text-amber-600" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">
+          <p className="mt-2 text-2xl font-extrabold text-charcoal">
             {pendingApprovals.totalPendingCount}
           </p>
-          <div className="mt-1 flex items-center justify-between text-xs text-slate-600">
+          <div className="mt-1 flex items-center justify-between text-xs text-muted-sage">
             <span>
               {pendingApprovals.pendingQuotations.length} quote(s),{' '}
               {pendingApprovals.shortageWorkflows.length} shortage(s)
             </span>
             <Link
               to="/owner/approvals"
-              className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
+              className="inline-flex items-center gap-1 font-semibold text-forest hover:underline"
             >
               Review <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-rose-200 bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-rose-200 bg-ivory p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-rose-700">
               Errors &amp; Recovery Status
             </span>
             <AlertCircle className="h-4 w-4 text-rose-600" />
           </div>
-          <p className="mt-2 text-2xl font-extrabold text-slate-900">
+          <p className="mt-2 text-2xl font-extrabold text-charcoal">
             {recoveryQueue.totalErrorsCount}
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-xs text-muted-sage">
             {recoveryQueue.totalErrorsCount === 0
               ? 'All workflows and notifications healthy'
               : `${recoveryQueue.failedWorkflows.length} workflow(s), ${recoveryQueue.failedNotifications.length} notification(s) recoverable`}
@@ -212,17 +212,17 @@ export default function OwnerAIActivityPage() {
       </div>
 
       {feedback && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3.5 text-xs font-medium text-indigo-800">
+        <div className="rounded-xl border border-sage/35 bg-pale-sage/60 p-3.5 text-xs font-medium text-forest">
           {feedback}
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Live Activity Feed */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Activity className="h-4 w-4 text-indigo-600" />
+        <div className="lg:col-span-7 rounded-2xl border border-beige-border bg-ivory p-5 shadow-sm">
+          <div className="flex items-center justify-between border-b border-beige-border pb-3">
+            <h2 className="flex items-center gap-2 text-base font-bold text-charcoal">
+              <Activity className="h-4 w-4 text-forest" />
               Completed Actions &amp; Live Agent Timeline
             </h2>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
@@ -232,7 +232,7 @@ export default function OwnerAIActivityPage() {
           </div>
 
           {loading ? (
-            <div className="mt-4 h-48 animate-pulse rounded-xl bg-slate-100" />
+            <div className="mt-4 h-48 animate-pulse rounded-xl bg-pale-sage/50" />
           ) : (
             <div className="mt-4 space-y-3 max-h-[560px] overflow-y-auto pr-1">
               {filteredActivities.map((act) => {
@@ -243,7 +243,7 @@ export default function OwnerAIActivityPage() {
                       ? 'bg-amber-50 text-amber-700 border-amber-200'
                       : act.severity === 'error'
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
-                        : 'bg-blue-50 text-blue-700 border-blue-200';
+                        : 'bg-pale-sage text-forest border-sage/30';
                 const Icon =
                   act.severity === 'success'
                     ? CheckCircle2
@@ -256,7 +256,7 @@ export default function OwnerAIActivityPage() {
                 return (
                   <div
                     key={act._id}
-                    className="rounded-xl border border-slate-200 p-3.5 transition hover:border-indigo-200"
+                    className="rounded-xl border border-beige-border p-3.5 transition hover:border-sage"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
@@ -265,18 +265,18 @@ export default function OwnerAIActivityPage() {
                         <Icon className="h-3 w-3" />
                         {act.agentName}
                       </span>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                      <div className="flex items-center gap-2 text-[11px] text-muted-sage">
                         {act.isDemoMode && (
-                          <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
+                          <span className="rounded bg-coral/15 px-1.5 py-0.5 text-[10px] font-semibold text-charcoal">
                             Demo Mode
                           </span>
                         )}
                         <span>{new Date(act.createdAt).toLocaleTimeString()}</span>
                       </div>
                     </div>
-                    <p className="mt-1.5 text-sm font-semibold text-slate-900">{act.title}</p>
+                    <p className="mt-1.5 text-sm font-semibold text-charcoal">{act.title}</p>
                     {act.description && (
-                      <p className="mt-0.5 text-xs text-slate-600">{act.description}</p>
+                      <p className="mt-0.5 text-xs text-muted-sage">{act.description}</p>
                     )}
                   </div>
                 );
@@ -291,42 +291,42 @@ export default function OwnerAIActivityPage() {
             <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-amber-900">Pending Owner Approvals</h2>
-                <Link to="/owner/approvals" className="text-xs font-semibold text-indigo-600 hover:underline">
+                <Link to="/owner/approvals" className="text-xs font-semibold text-forest hover:underline">
                   Open Approval Centre
                 </Link>
               </div>
               <div className="mt-3 space-y-2">
                 {pendingApprovals.pendingQuotations.map((q) => (
-                  <div key={q._id} className="flex items-center justify-between rounded-xl bg-white p-2.5 text-xs border border-amber-100">
+                  <div key={q._id} className="flex items-center justify-between rounded-xl bg-ivory p-2.5 text-xs border border-amber-200">
                     <div>
-                      <p className="font-bold text-slate-900">{q.quotationNumber}</p>
-                      <p className="text-slate-500">{q.customerName}</p>
+                      <p className="font-bold text-charcoal">{q.quotationNumber}</p>
+                      <p className="text-muted-sage">{q.customerName}</p>
                     </div>
-                    <span className="font-bold text-indigo-600">{formatINR(q.totalAmount)}</span>
+                    <span className="font-bold text-forest">{formatINR(q.totalAmount)}</span>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Clock className="h-4 w-4 text-violet-600" />
+          <div className="rounded-2xl border border-beige-border bg-ivory p-5 shadow-sm">
+            <h2 className="flex items-center gap-2 text-base font-bold text-charcoal">
+              <Clock className="h-4 w-4 text-sage" />
               Workflow Status
             </h2>
             <div className="mt-4 space-y-2.5 max-h-72 overflow-y-auto">
               {workflows.map((wf) => (
-                <div key={wf._id} className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
+                <div key={wf._id} className="rounded-xl border border-beige-border bg-cream/60 p-3 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900">
+                    <span className="font-bold text-charcoal">
                       {wf.enquiryId?.customerName || 'Customer'}
                     </span>
-                    <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+                    <span className="rounded-full bg-pale-sage px-2 py-0.5 text-[10px] font-bold uppercase text-forest">
                       {wf.currentStep.replace(/_/g, ' ')}
                     </span>
                   </div>
-                  <p className="mt-1 text-slate-500 line-clamp-1">{wf.enquiryId?.rawMessage}</p>
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                  <p className="mt-1 text-muted-sage line-clamp-1">{wf.enquiryId?.rawMessage}</p>
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-muted-sage">
                     <span>Status: {wf.status}</span>
                     {wf.timeSavedMs > 0 && (
                       <span className="font-semibold text-emerald-700">
@@ -338,7 +338,7 @@ export default function OwnerAIActivityPage() {
                     <button
                       type="button"
                       onClick={() => handleRetryWorkflow(wf._id)}
-                      className="mt-2 inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                      className="mt-2 inline-flex items-center gap-1 rounded-lg bg-forest px-2.5 py-1 text-[11px] font-semibold text-ivory hover:bg-emerald-hover cursor-pointer"
                     >
                       <RefreshCw className="h-3 w-3" />
                       Retry Workflow
@@ -349,13 +349,13 @@ export default function OwnerAIActivityPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-base font-bold text-slate-900">Notification &amp; Delivery Status</h2>
+          <div className="rounded-2xl border border-beige-border bg-ivory p-5 shadow-sm">
+            <h2 className="text-base font-bold text-charcoal">Notification &amp; Delivery Status</h2>
             <div className="mt-3 space-y-2.5 max-h-64 overflow-y-auto">
               {notifications.map((n) => (
-                <div key={n._id} className="rounded-xl border border-slate-100 p-3 text-xs">
+                <div key={n._id} className="rounded-xl border border-beige-border p-3 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900">{n.subject}</span>
+                    <span className="font-bold text-charcoal">{n.subject}</span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                         n.status === 'sent'
@@ -366,7 +366,7 @@ export default function OwnerAIActivityPage() {
                       {n.status} ({n.attempts}x)
                     </span>
                   </div>
-                  <p className="mt-1 text-slate-600">{n.message}</p>
+                  <p className="mt-1 text-muted-sage">{n.message}</p>
                   {n.status === 'failed' && (
                     <button
                       type="button"

@@ -150,7 +150,7 @@ export default function OwnerApprovalPage() {
   };
 
   if (loading) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />;
+    return <div className="h-64 animate-pulse rounded-2xl bg-pale-sage" />;
   }
 
   const totalPending =
@@ -162,8 +162,8 @@ export default function OwnerApprovalPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-900">Approval Centre</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-2xl font-extrabold text-charcoal">Approval Centre</h1>
+        <p className="text-sm text-muted-sage">
           Human-in-the-loop control: approve/modify/reject quotations, resolve stock shortages, and retry interrupted actions
         </p>
       </div>
@@ -180,10 +180,10 @@ export default function OwnerApprovalPage() {
       )}
 
       {totalPending === 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+        <div className="rounded-2xl border border-beige-border bg-ivory p-10 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-500" />
-          <h3 className="mt-3 text-base font-bold text-slate-900">All Caught Up!</h3>
-          <p className="mt-1 text-sm text-slate-500">
+          <h3 className="mt-3 text-base font-bold text-charcoal">All Caught Up!</h3>
+          <p className="mt-1 text-sm text-muted-sage">
             No pending quotations, shortages, or failed actions require owner approval right now.
           </p>
         </div>
@@ -192,39 +192,39 @@ export default function OwnerApprovalPage() {
       {/* 1. Pending Quotations */}
       {approvals.pendingQuotations.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-charcoal">
             Pending Quotation Approvals ({approvals.pendingQuotations.length})
           </h2>
           {approvals.pendingQuotations.map((q) => {
             const isEditing = editingQuoteId === q._id;
             return (
-              <div key={q._id} className="rounded-2xl border border-amber-200 bg-white p-6 shadow-sm space-y-4">
+              <div key={q._id} className="rounded-2xl border border-amber-200 bg-ivory p-6 shadow-sm space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-base font-extrabold text-slate-900">
+                      <span className="text-base font-extrabold text-charcoal">
                         {q.quotationNumber}
                       </span>
                       <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700">
                         Awaiting Owner Approval
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Customer: <strong className="text-slate-700">{q.customerName}</strong> · Delivery:{' '}
+                    <p className="mt-1 text-xs text-muted-sage">
+                      Customer: <strong className="text-charcoal">{q.customerName}</strong> · Delivery:{' '}
                       {q.deliveryDetails}
                     </p>
                     {q.enquiryId?.rawMessage && (
-                      <p className="mt-1.5 text-xs italic text-slate-500">
+                      <p className="mt-1.5 text-xs italic text-muted-sage">
                         Enquiry: "{q.enquiryId.rawMessage}"
                       </p>
                     )}
                   </div>
                   <div className="text-right">
-                    <p className="text-xl font-extrabold text-indigo-600">{formatINR(q.totalAmount)}</p>
+                    <p className="text-xl font-extrabold text-forest">{formatINR(q.totalAmount)}</p>
                     <Link
                       to={`/quote/${q.accessToken}`}
                       target="_blank"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline mt-1"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-forest hover:underline mt-1"
                     >
                       Preview Customer Link
                       <ExternalLink className="h-3 w-3" />
@@ -233,9 +233,9 @@ export default function OwnerApprovalPage() {
                 </div>
 
                 {/* Items */}
-                <div className="rounded-xl bg-slate-50 p-3.5 text-sm space-y-1.5">
+                <div className="rounded-xl bg-cream/70 border border-beige-border p-3.5 text-sm space-y-1.5">
                   {q.items.map((it, idx) => (
-                    <div key={idx} className="flex justify-between">
+                    <div key={idx} className="flex justify-between text-charcoal">
                       <span>
                         {it.quantity} × {it.productName} @ {formatINR(it.unitPrice)} (Stock at quote:{' '}
                         {it.availableStockAtQuote})
@@ -246,15 +246,15 @@ export default function OwnerApprovalPage() {
                 </div>
 
                 {isEditing ? (
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
-                    <h4 className="text-xs font-bold uppercase text-indigo-700">
+                  <div className="rounded-xl border border-sage/35 bg-pale-sage/40 p-4 space-y-3">
+                    <h4 className="text-xs font-bold uppercase text-forest">
                       Modify Items & Apply Owner Discount
                     </h4>
                     {quoteEdits.itemsOverride.map((item, idx) => (
                       <div key={item.productId} className="grid grid-cols-3 gap-2 items-center text-xs">
-                        <span className="font-semibold text-slate-800">{item.productName}</span>
+                        <span className="font-semibold text-charcoal">{item.productName}</span>
                         <div>
-                          <label className="text-[11px] text-slate-500">Qty</label>
+                          <label className="text-[11px] text-muted-sage">Qty</label>
                           <input
                             type="number"
                             min="1"
@@ -264,11 +264,11 @@ export default function OwnerApprovalPage() {
                               next[idx].quantity = Number(e.target.value);
                               setQuoteEdits({ ...quoteEdits, itemsOverride: next });
                             }}
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
+                            className="w-full rounded-lg border border-beige-border bg-ivory px-2.5 py-1.5 text-charcoal focus:border-forest focus:outline-none"
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] text-slate-500">Unit Price (₹)</label>
+                          <label className="text-[11px] text-muted-sage">Unit Price (₹)</label>
                           <input
                             type="number"
                             min="0"
@@ -278,18 +278,18 @@ export default function OwnerApprovalPage() {
                               next[idx].unitPrice = Number(e.target.value);
                               setQuoteEdits({ ...quoteEdits, itemsOverride: next });
                             }}
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
+                            className="w-full rounded-lg border border-beige-border bg-ivory px-2.5 py-1.5 text-charcoal focus:border-forest focus:outline-none"
                           />
                         </div>
                       </div>
                     ))}
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div>
-                        <label className="font-semibold text-slate-700">Discount Type</label>
+                        <label className="font-semibold text-charcoal">Discount Type</label>
                         <select
                           value={quoteEdits.discountType}
                           onChange={(e) => setQuoteEdits({ ...quoteEdits, discountType: e.target.value })}
-                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
+                          className="mt-1 w-full rounded-lg border border-beige-border bg-ivory px-2.5 py-1.5 text-charcoal focus:border-forest focus:outline-none"
                         >
                           <option value="none">No Discount</option>
                           <option value="flat">Flat ₹ Discount</option>
@@ -297,38 +297,38 @@ export default function OwnerApprovalPage() {
                         </select>
                       </div>
                       <div>
-                        <label className="font-semibold text-slate-700">Discount Value</label>
+                        <label className="font-semibold text-charcoal">Discount Value</label>
                         <input
                           type="number"
                           min="0"
                           value={quoteEdits.discountValue}
                           onChange={(e) => setQuoteEdits({ ...quoteEdits, discountValue: e.target.value })}
-                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5"
+                          className="mt-1 w-full rounded-lg border border-beige-border bg-ivory px-2.5 py-1.5 text-charcoal focus:border-forest focus:outline-none"
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-slate-700">Owner Note to Customer</label>
+                      <label className="text-xs font-semibold text-charcoal">Owner Note to Customer</label>
                       <input
                         type="text"
                         value={quoteEdits.ownerNotes}
                         onChange={(e) => setQuoteEdits({ ...quoteEdits, ownerNotes: e.target.value })}
                         placeholder="e.g. Applied special 10% loyalty discount!"
-                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                        className="mt-1 w-full rounded-lg border border-beige-border bg-ivory px-2.5 py-1.5 text-xs text-charcoal focus:border-forest focus:outline-none"
                       />
                     </div>
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => handleQuoteDecision(q._id, 'modify', quoteEdits)}
-                        className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+                        className="rounded-xl bg-forest px-4 py-2 text-xs font-semibold text-ivory hover:bg-emerald-hover cursor-pointer"
                       >
                         Save Changes & Approve
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingQuoteId(null)}
-                        className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 cursor-pointer"
+                        className="rounded-xl border border-beige-border bg-ivory px-4 py-2 text-xs font-semibold text-charcoal hover:bg-pale-sage/40 cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -347,7 +347,7 @@ export default function OwnerApprovalPage() {
                     <button
                       type="button"
                       onClick={() => startModifyQuote(q)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-sage/35 bg-pale-sage/70 px-4 py-2 text-xs font-semibold text-forest hover:bg-pale-sage cursor-pointer"
                     >
                       <SlidersHorizontal className="h-4 w-4" />
                       Modify / Add Discount
@@ -375,7 +375,7 @@ export default function OwnerApprovalPage() {
       {/* 2. Stock Shortages */}
       {approvals.shortageWorkflows.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-charcoal">
             Stock Shortages Requiring Owner Resolution ({approvals.shortageWorkflows.length})
           </h2>
           {approvals.shortageWorkflows.map((wf) => {
@@ -387,14 +387,14 @@ export default function OwnerApprovalPage() {
             };
 
             return (
-              <div key={wf._id} className="rounded-2xl border border-rose-200 bg-white p-6 shadow-sm space-y-4">
+              <div key={wf._id} className="rounded-2xl border border-rose-200 bg-ivory p-6 shadow-sm space-y-4">
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">
+                    <h3 className="text-base font-bold text-charcoal">
                       Enquiry from {wf.enquiryId?.customerName}
                     </h3>
-                    <p className="text-xs text-slate-600 mt-0.5">"{wf.enquiryId?.rawMessage}"</p>
+                    <p className="text-xs text-muted-sage mt-0.5">"{wf.enquiryId?.rawMessage}"</p>
                     <div className="mt-2 space-y-1">
                       {shortages.map((s, idx) => (
                         <p key={idx} className="text-xs font-semibold text-rose-700">
@@ -406,8 +406,8 @@ export default function OwnerApprovalPage() {
                 </div>
 
                 {alternatives.length > 0 && (
-                  <div className="rounded-xl bg-slate-50 p-3 text-xs">
-                    <p className="font-semibold text-slate-700">AI Suggested In-Stock Alternatives:</p>
+                  <div className="rounded-xl bg-cream/70 border border-beige-border p-3 text-xs">
+                    <p className="font-semibold text-charcoal">AI Suggested In-Stock Alternatives:</p>
                     <div className="mt-1.5 flex flex-wrap gap-2">
                       {alternatives.map((alt) => (
                         <button
@@ -419,7 +419,7 @@ export default function OwnerApprovalPage() {
                               [wf._id]: { productId: alt.productId, quantity: Math.min(5, alt.stock) },
                             })
                           }
-                          className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 font-medium text-indigo-700 hover:bg-indigo-50 cursor-pointer"
+                          className="rounded-lg border border-sage/35 bg-ivory px-2.5 py-1 font-medium text-forest hover:bg-pale-sage/50 cursor-pointer"
                         >
                           {alt.name} ({formatINR(alt.price)}, {alt.stock} in stock)
                         </button>
@@ -428,9 +428,9 @@ export default function OwnerApprovalPage() {
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-3">
+                <div className="flex flex-wrap items-end gap-3 border-t border-beige-border pt-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600">
+                    <label className="block text-[11px] font-semibold text-muted-sage">
                       Substitute / Adjust Product
                     </label>
                     <select
@@ -441,7 +441,7 @@ export default function OwnerApprovalPage() {
                           [wf._id]: { ...sel, productId: e.target.value },
                         })
                       }
-                      className="mt-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                      className="mt-1 rounded-xl border border-beige-border bg-ivory px-3 py-1.5 text-xs text-charcoal focus:border-forest focus:outline-none"
                     >
                       {approvals.catalogProducts.map((p) => (
                         <option key={p._id} value={p._id}>
@@ -451,7 +451,7 @@ export default function OwnerApprovalPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600">Qty</label>
+                    <label className="block text-[11px] font-semibold text-muted-sage">Qty</label>
                     <input
                       type="number"
                       min="1"
@@ -462,20 +462,20 @@ export default function OwnerApprovalPage() {
                           [wf._id]: { ...sel, quantity: e.target.value },
                         })
                       }
-                      className="mt-1 w-20 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs"
+                      className="mt-1 w-20 rounded-xl border border-beige-border bg-ivory px-2.5 py-1.5 text-xs text-charcoal focus:border-forest focus:outline-none"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => handleResolveShortage(wf, 'adjust_items')}
-                    className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+                    className="rounded-xl bg-forest px-4 py-2 text-xs font-semibold text-ivory hover:bg-emerald-hover cursor-pointer"
                   >
                     Generate Adjusted Quotation
                   </button>
                   <button
                     type="button"
                     onClick={() => handleResolveShortage(wf, 'restock_and_retry')}
-                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    className="rounded-xl border border-beige-border bg-ivory px-4 py-2 text-xs font-semibold text-charcoal hover:bg-pale-sage/40 cursor-pointer"
                   >
                     I Restocked — Re-check Inventory
                   </button>
@@ -489,22 +489,22 @@ export default function OwnerApprovalPage() {
       {/* 3. Failed Workflows & Notifications */}
       {(approvals.failedWorkflows.length > 0 || approvals.failedNotifications.length > 0) && (
         <section className="space-y-4">
-          <h2 className="text-lg font-bold text-slate-900">Errors & Safe Recovery Queue</h2>
+          <h2 className="text-lg font-bold text-charcoal">Errors & Safe Recovery Queue</h2>
           {approvals.failedWorkflows.map((wf) => (
             <div
               key={wf._id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-200 bg-white p-5"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-200 bg-ivory p-5"
             >
               <div>
                 <p className="text-sm font-bold text-rose-800">
                   Interrupted Workflow · {wf.enquiryId?.customerName}
                 </p>
-                <p className="text-xs text-slate-600 mt-0.5">{wf.errorDetails}</p>
+                <p className="text-xs text-muted-sage mt-0.5">{wf.errorDetails}</p>
               </div>
               <button
                 type="button"
                 onClick={() => handleRetryWorkflow(wf._id)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2 text-xs font-semibold text-ivory hover:bg-emerald-hover cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Retry Preserved Workflow
@@ -515,12 +515,12 @@ export default function OwnerApprovalPage() {
           {approvals.failedNotifications.map((n) => (
             <div
               key={n._id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-white p-5"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-ivory p-5"
             >
               <div className="flex items-start gap-2.5">
                 <Bell className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-bold text-slate-900">{n.subject}</p>
+                  <p className="text-sm font-bold text-charcoal">{n.subject}</p>
                   <p className="text-xs text-rose-600 mt-0.5">{n.lastError}</p>
                 </div>
               </div>

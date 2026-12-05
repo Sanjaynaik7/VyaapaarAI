@@ -75,24 +75,24 @@ export default function OwnerLayout() {
   const isDemoAI = systemHealth?.ai?.isDemoMode;
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-cream flex flex-col lg:flex-row">
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-slate-200 bg-white flex flex-col justify-between transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-forest bg-forest-deep text-cream flex flex-col justify-between transition-transform lg:static lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div>
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
             <Link to="/" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl gradient-brand text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest border border-sage/40 text-coral">
                 <Sparkles className="h-5 w-5" />
               </div>
               <div>
-                <span className="text-base font-bold text-slate-900">
-                  Vyapaar<span className="text-indigo-600">AI</span>
+                <span className="text-base font-bold text-ivory">
+                  Vyapaar<span className="text-coral">AI</span>
                 </span>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-cream/70">
                   Owner Copilot
                 </p>
               </div>
@@ -100,31 +100,31 @@ export default function OwnerLayout() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
-              className="lg:hidden text-slate-500"
+              className="lg:hidden text-cream/80 hover:text-ivory"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
           {/* Active Business Pill */}
-          <div className="mx-4 mt-4 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
+          <div className="mx-4 mt-4 rounded-xl border border-sage/40 bg-forest/80 p-3">
             <div className="flex items-center gap-2.5">
               <div
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
-                style={{ backgroundColor: business?.brandColor || '#4f46e5' }}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-ivory"
+                style={{ backgroundColor: business?.brandColor || '#52796F' }}
               >
                 {getStoreInitials(business?.name || 'B')}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900">{business?.name}</p>
-                <p className="truncate text-[11px] font-mono text-indigo-600">
+                <p className="truncate text-sm font-bold text-ivory">{business?.name}</p>
+                <p className="truncate text-[11px] font-mono text-pale-sage">
                   {business?.businessId}
                 </p>
               </div>
             </div>
             <Link
               to={`/store/${business?.businessId}`}
-              className="mt-2.5 flex items-center justify-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-700 border border-indigo-200 hover:bg-indigo-50"
+              className="mt-2.5 flex items-center justify-center gap-1 rounded-lg bg-ivory px-2.5 py-1.5 text-xs font-semibold text-forest border border-beige-border hover:bg-pale-sage"
             >
               View Customer Storefront
               <ExternalLink className="h-3 w-3" />
@@ -142,8 +142,8 @@ export default function OwnerLayout() {
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
                       isActive
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        ? 'bg-pale-sage text-forest-deep shadow-sm'
+                        : 'text-cream/85 hover:bg-forest hover:text-ivory'
                     }`
                   }
                 >
@@ -155,15 +155,15 @@ export default function OwnerLayout() {
           </nav>
         </div>
 
-        <div className="border-t border-slate-100 p-4 space-y-3">
-          <div className="text-xs text-slate-500">
-            <p className="font-semibold text-slate-800">{user?.name}</p>
+        <div className="border-t border-white/10 p-4 space-y-3">
+          <div className="text-xs text-cream/75">
+            <p className="font-semibold text-ivory">{user?.name}</p>
             <p className="truncate">{user?.email}</p>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-sage/50 px-3 py-2 text-xs font-semibold text-cream hover:bg-forest hover:text-ivory cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -173,17 +173,17 @@ export default function OwnerLayout() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-beige-border bg-ivory/95 px-4 py-3 backdrop-blur sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 lg:hidden"
+              className="rounded-lg border border-beige-border p-1.5 text-charcoal lg:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-sm font-semibold text-slate-700 hidden sm:inline">
-              Isolated Tenant Workspace · <span className="text-indigo-600">{business?.name}</span>
+            <span className="text-sm font-semibold text-muted-sage hidden sm:inline">
+              Isolated Tenant Workspace · <span className="text-forest">{business?.name}</span>
             </span>
           </div>
 
@@ -191,7 +191,7 @@ export default function OwnerLayout() {
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                 isDemoAI
-                  ? 'bg-violet-50 text-violet-700 border border-violet-200'
+                  ? 'bg-pale-sage text-forest border border-sage/30'
                   : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
               }`}
             >
@@ -202,7 +202,7 @@ export default function OwnerLayout() {
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                 socketConnected
                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-slate-100 text-slate-500'
+                  : 'bg-cream text-muted-sage border border-beige-border'
               }`}
             >
               {socketConnected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}

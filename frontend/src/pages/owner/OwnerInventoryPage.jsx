@@ -105,15 +105,15 @@ export default function OwnerInventoryPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Inventory Management</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-extrabold text-charcoal">Inventory Management</h1>
+          <p className="text-sm text-muted-sage">
             Manage products, prices, live stock, and low-stock alert thresholds
           </p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-ivory shadow-sm hover:bg-emerald-hover cursor-pointer"
         >
           <Plus className="h-4 w-4" />
           Add Product
@@ -123,13 +123,13 @@ export default function OwnerInventoryPage() {
       {/* Filters */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-sage" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by product name, SKU, or category..."
-            className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-xl border border-beige-border bg-ivory py-2 pl-9 pr-3 text-sm text-charcoal focus:border-forest focus:outline-none"
           />
         </div>
 
@@ -146,8 +146,8 @@ export default function OwnerInventoryPage() {
               onClick={() => setFilter(f.id)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                 filter === f.id
-                  ? 'bg-indigo-600 text-white'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  ? 'bg-forest text-ivory'
+                  : 'border border-beige-border bg-ivory text-muted-sage hover:bg-pale-sage/50 hover:text-charcoal'
               }`}
             >
               {f.label}
@@ -163,10 +163,10 @@ export default function OwnerInventoryPage() {
       )}
 
       {/* Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-beige-border bg-ivory shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+            <thead className="border-b border-beige-border bg-pale-sage/40 text-xs font-semibold uppercase text-muted-sage">
               <tr>
                 <th className="px-4 py-3">Product</th>
                 <th className="px-4 py-3">Category</th>
@@ -177,17 +177,17 @@ export default function OwnerInventoryPage() {
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-beige-border">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan={7} className="px-4 py-8 text-center text-muted-sage">
                     Loading inventory...
                   </td>
                 </tr>
               ) : products.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
-                    <Package className="mx-auto h-8 w-8 text-slate-300 mb-2" />
+                  <td colSpan={7} className="px-4 py-8 text-center text-muted-sage">
+                    <Package className="mx-auto h-8 w-8 text-muted-sage/50 mb-2" />
                     No products match your filter.
                   </td>
                 </tr>
@@ -196,19 +196,19 @@ export default function OwnerInventoryPage() {
                   const isOut = p.stock === 0;
                   const isLow = p.stock > 0 && p.stock <= p.lowStockThreshold;
                   return (
-                    <tr key={p._id} className="hover:bg-slate-50/70">
+                    <tr key={p._id} className="hover:bg-pale-sage/25">
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-slate-900">{p.name}</p>
-                        {p.sku && <p className="text-xs font-mono text-slate-400">{p.sku}</p>}
+                        <p className="font-semibold text-charcoal">{p.name}</p>
+                        {p.sku && <p className="text-xs font-mono text-muted-sage">{p.sku}</p>}
                       </td>
-                      <td className="px-4 py-3 text-slate-600">{p.category}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-slate-900">
+                      <td className="px-4 py-3 text-muted-sage">{p.category}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-charcoal">
                         {formatINR(p.price)}
                       </td>
-                      <td className="px-4 py-3 text-right font-bold text-slate-900">
-                        {p.stock} <span className="text-xs font-normal text-slate-400">{p.unit}</span>
+                      <td className="px-4 py-3 text-right font-bold text-charcoal">
+                        {p.stock} <span className="text-xs font-normal text-muted-sage">{p.unit}</span>
                       </td>
-                      <td className="px-4 py-3 text-right text-slate-500">{p.lowStockThreshold}</td>
+                      <td className="px-4 py-3 text-right text-muted-sage">{p.lowStockThreshold}</td>
                       <td className="px-4 py-3">
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -227,7 +227,7 @@ export default function OwnerInventoryPage() {
                           <button
                             type="button"
                             onClick={() => openEdit(p)}
-                            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            className="rounded-lg border border-beige-border p-1.5 text-charcoal hover:bg-pale-sage/50 cursor-pointer"
                             title="Edit product"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -235,7 +235,7 @@ export default function OwnerInventoryPage() {
                           <button
                             type="button"
                             onClick={() => handleDelete(p._id)}
-                            className="rounded-lg border border-slate-200 p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            className="rounded-lg border border-beige-border p-1.5 text-rose-600 hover:bg-rose-50 cursor-pointer"
                             title="Delete product"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -253,116 +253,116 @@ export default function OwnerInventoryPage() {
 
       {/* Add/Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-lg font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-forest-deep/45 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-beige-border bg-ivory p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-beige-border pb-3">
+              <h2 className="text-lg font-bold text-charcoal">
                 {editingId ? 'Edit Product' : 'Add New Product'}
               </h2>
-              <button type="button" onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button type="button" onClick={() => setModalOpen(false)} className="text-muted-sage hover:text-charcoal">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleSave} className="mt-4 space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Product Name *</label>
+                  <label className="block text-xs font-semibold text-charcoal">Product Name *</label>
                   <input
                     type="text"
                     required
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Category *</label>
+                  <label className="block text-xs font-semibold text-charcoal">Category *</label>
                   <input
                     type="text"
                     required
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
                     placeholder="e.g. Audio & Earphones"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Price (₹) *</label>
+                  <label className="block text-xs font-semibold text-charcoal">Price (₹) *</label>
                   <input
                     type="number"
                     min="0"
                     required
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Stock *</label>
+                  <label className="block text-xs font-semibold text-charcoal">Stock *</label>
                   <input
                     type="number"
                     min="0"
                     required
                     value={form.stock}
                     onChange={(e) => setForm({ ...form, stock: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Low Threshold *</label>
+                  <label className="block text-xs font-semibold text-charcoal">Low Threshold *</label>
                   <input
                     type="number"
                     min="0"
                     required
                     value={form.lowStockThreshold}
                     onChange={(e) => setForm({ ...form, lowStockThreshold: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                   />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">SKU</label>
+                  <label className="block text-xs font-semibold text-charcoal">SKU</label>
                   <input
                     type="text"
                     value={form.sku}
                     onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Unit</label>
+                  <label className="block text-xs font-semibold text-charcoal">Unit</label>
                   <input
                     type="text"
                     value={form.unit}
                     onChange={(e) => setForm({ ...form, unit: e.target.value })}
                     placeholder="piece, kg, box"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Description</label>
+                <label className="block text-xs font-semibold text-charcoal">Description</label>
                 <textarea
                   rows={2}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700"
+                  className="rounded-xl border border-beige-border bg-ivory px-4 py-2 text-sm font-semibold text-charcoal hover:bg-pale-sage/40"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                  className="rounded-xl bg-forest px-4 py-2 text-sm font-semibold text-ivory hover:bg-emerald-hover"
                 >
                   Save Product
                 </button>

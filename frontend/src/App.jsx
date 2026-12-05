@@ -32,7 +32,7 @@ function ProtectedOwnerRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+      <div className="flex min-h-screen items-center justify-center bg-cream text-sm text-muted-sage">
         Loading VyapaarAI...
       </div>
     );
@@ -47,7 +47,7 @@ function ProtectedCustomerRoute({ children }) {
   const { customerUser, loading } = useAuth();
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+      <div className="flex min-h-screen items-center justify-center bg-cream text-sm text-muted-sage">
         Loading VyapaarAI...
       </div>
     );

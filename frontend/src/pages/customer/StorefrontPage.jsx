@@ -174,10 +174,10 @@ export default function StorefrontPage() {
 
   if (loading && !business) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-cream">
         <CustomerNavbar />
         <div className="mx-auto max-w-7xl px-4 py-12">
-          <div className="h-44 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-44 animate-pulse rounded-2xl bg-pale-sage" />
         </div>
       </div>
     );
@@ -185,12 +185,12 @@ export default function StorefrontPage() {
 
   if (error || !business) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-cream">
         <CustomerNavbar />
         <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-          <h1 className="text-2xl font-bold text-slate-900">Store Not Found</h1>
-          <p className="mt-2 text-sm text-slate-600">{error || 'This storefront does not exist.'}</p>
-          <Link to="/stores" className="mt-6 inline-block rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white">
+          <h1 className="text-2xl font-bold text-charcoal">Store Not Found</h1>
+          <p className="mt-2 text-sm text-muted-sage">{error || 'This storefront does not exist.'}</p>
+          <Link to="/stores" className="mt-6 inline-block rounded-xl bg-forest px-5 py-2.5 text-sm font-semibold text-ivory hover:bg-emerald-hover">
             Back to Store Directory
           </Link>
         </div>
@@ -203,23 +203,23 @@ export default function StorefrontPage() {
   const activeWorkflow = enquiryResult?.workflow || activeEnquiry?.workflowId;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-cream">
       <CustomerNavbar />
 
       {/* Storefront Header */}
-      <section className="border-b border-slate-200 bg-white">
+      <section className="border-b border-beige-border bg-ivory">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="flex items-start gap-4">
               <div
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-xl font-bold text-white shadow-md"
-                style={{ backgroundColor: business.brandColor || '#4f46e5' }}
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-xl font-bold text-ivory shadow-md"
+                style={{ backgroundColor: business.brandColor || '#1B4332' }}
               >
                 {getStoreInitials(business.name)}
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">{business.name}</h1>
+                  <h1 className="text-2xl font-extrabold text-charcoal sm:text-3xl">{business.name}</h1>
                   <span
                     className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${
                       STATUS_BADGE_STYLES[business.status] || STATUS_BADGE_STYLES.open
@@ -228,22 +228,22 @@ export default function StorefrontPage() {
                     {business.status}
                   </span>
                 </div>
-                <p className="mt-1 text-sm font-medium text-indigo-600">{business.tagline}</p>
-                <p className="mt-1.5 max-w-2xl text-sm text-slate-600">{business.description}</p>
-                <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
+                <p className="mt-1 text-sm font-medium text-sage">{business.tagline}</p>
+                <p className="mt-1.5 max-w-2xl text-sm text-muted-sage">{business.description}</p>
+                <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-sage">
                   <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                    <MapPin className="h-3.5 w-3.5 text-muted-sage" />
                     {business.address || business.location}
                   </span>
                   {business.phone && (
                     <span className="inline-flex items-center gap-1">
-                      <Phone className="h-3.5 w-3.5 text-slate-400" />
+                      <Phone className="h-3.5 w-3.5 text-muted-sage" />
                       {business.phone}
                     </span>
                   )}
                   {business.email && (
                     <span className="inline-flex items-center gap-1">
-                      <Mail className="h-3.5 w-3.5 text-slate-400" />
+                      <Mail className="h-3.5 w-3.5 text-muted-sage" />
                       {business.email}
                     </span>
                   )}
@@ -258,15 +258,15 @@ export default function StorefrontPage() {
         {/* Left: Product Catalog */}
         <div className="lg:col-span-7 space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-lg font-bold text-slate-900">Store Products ({products.length})</h2>
+            <h2 className="text-lg font-bold text-charcoal">Store Products ({products.length})</h2>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-sage" />
               <input
                 type="text"
                 value={productSearch}
                 onChange={(e) => setProductSearch(e.target.value)}
                 placeholder="Search this store..."
-                className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none sm:w-64"
+                className="w-full rounded-xl border border-beige-border bg-ivory py-2 pl-9 pr-3 text-sm text-charcoal focus:border-forest focus:outline-none sm:w-64"
               />
             </div>
           </div>
@@ -277,8 +277,8 @@ export default function StorefrontPage() {
               onClick={() => setSelectedCategory('all')}
               className={`rounded-full px-3 py-1 text-xs font-semibold cursor-pointer ${
                 selectedCategory === 'all'
-                  ? 'bg-indigo-600 text-white'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  ? 'bg-forest text-ivory'
+                  : 'border border-beige-border bg-ivory text-muted-sage hover:bg-pale-sage/50 hover:text-charcoal'
               }`}
             >
               All Items
@@ -290,8 +290,8 @@ export default function StorefrontPage() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold cursor-pointer ${
                   selectedCategory === cat
-                    ? 'bg-indigo-600 text-white'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'bg-forest text-ivory'
+                    : 'border border-beige-border bg-ivory text-muted-sage hover:bg-pale-sage/50 hover:text-charcoal'
                 }`}
               >
                 {cat}
@@ -307,11 +307,11 @@ export default function StorefrontPage() {
               return (
                 <div
                   key={prod._id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-indigo-200"
+                  className="flex flex-col justify-between rounded-2xl border border-beige-border bg-ivory p-4 shadow-sm transition hover:border-sage"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-purple-50 text-indigo-600 border border-indigo-100">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-pale-sage/70 text-forest border border-sage/20">
                         <Icon className="h-6 w-6" />
                       </div>
                       <span
@@ -330,24 +330,24 @@ export default function StorefrontPage() {
                             : `${prod.stock} in stock`}
                       </span>
                     </div>
-                    <h3 className="mt-3 text-base font-bold text-slate-900">{prod.name}</h3>
-                    <p className="text-xs font-medium text-indigo-600">{prod.category}</p>
-                    <p className="mt-1.5 text-xs text-slate-500 line-clamp-2">{prod.description}</p>
+                    <h3 className="mt-3 text-base font-bold text-charcoal">{prod.name}</h3>
+                    <p className="text-xs font-medium text-sage">{prod.category}</p>
+                    <p className="mt-1.5 text-xs text-muted-sage line-clamp-2">{prod.description}</p>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                  <div className="mt-4 flex items-center justify-between border-t border-beige-border pt-3">
                     <div>
-                      <span className="text-lg font-extrabold text-slate-900">
+                      <span className="text-lg font-extrabold text-charcoal">
                         {formatINR(prod.price)}
                       </span>
-                      <span className="text-xs text-slate-400"> / {prod.unit}</span>
+                      <span className="text-xs text-muted-sage"> / {prod.unit}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() =>
                         setMessage(`I need 5 ${prod.name}. Can you deliver tomorrow?`)
                       }
-                      className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                      className="rounded-lg bg-pale-sage px-3 py-1.5 text-xs font-semibold text-forest hover:bg-sage hover:text-ivory cursor-pointer transition"
                     >
                       Enquire
                     </button>
@@ -361,15 +361,15 @@ export default function StorefrontPage() {
         {/* Right: AI Enquiry Assistant */}
         <div className="lg:col-span-5">
           <div className="sticky top-24 space-y-5">
-            <div className="rounded-2xl border border-indigo-200 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-sage/35 bg-ivory p-6 shadow-sm">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest text-coral">
                     <Bot className="h-5 w-5" />
                   </div>
                   <div>
-                    <h2 className="text-base font-bold text-slate-900">Submit AI Enquiry</h2>
-                    <p className="text-xs text-slate-500">
+                    <h2 className="text-base font-bold text-charcoal">Submit AI Enquiry</h2>
+                    <p className="text-xs text-muted-sage">
                       {customerUser
                         ? `Signed in as ${customerUser.name} · Instant quotation check`
                         : 'Guest checkout · Instant quotation check'}
@@ -379,49 +379,49 @@ export default function StorefrontPage() {
                 <button
                   type="button"
                   onClick={handleQuickSample}
-                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-coral/40 bg-coral/15 px-2.5 py-1 text-[11px] font-semibold text-charcoal hover:bg-coral/25 cursor-pointer"
                 >
-                  <Sparkles className="h-3 w-3" />
+                  <Sparkles className="h-3 w-3 text-forest" />
                   Try Demo Prompt
                 </button>
               </div>
 
               <form onSubmit={handleSubmitEnquiry} className="mt-5 space-y-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Your Name *</label>
+                  <label className="block text-xs font-semibold text-charcoal">Your Name *</label>
                   <input
                     type="text"
                     required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="e.g. Rahul Verma"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">Phone / WhatsApp</label>
+                    <label className="block text-xs font-semibold text-charcoal">Phone / WhatsApp</label>
                     <input
                       type="text"
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       placeholder="+91 98..."
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">Email (optional)</label>
+                    <label className="block text-xs font-semibold text-charcoal">Email (optional)</label>
                     <input
                       type="email"
                       value={customerEmail}
                       onChange={(e) => setCustomerEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-charcoal">
                     What would you like to order? *
                   </label>
                   <textarea
@@ -430,7 +430,7 @@ export default function StorefrontPage() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder='e.g. "I need 10 wireless earphones. Can you deliver tomorrow?"'
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-beige-border bg-ivory px-3 py-2 text-sm text-charcoal focus:border-forest focus:outline-none"
                   />
                 </div>
 
@@ -443,7 +443,7 @@ export default function StorefrontPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60 cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-ivory shadow-sm transition hover:bg-emerald-hover disabled:opacity-60 cursor-pointer"
                 >
                   <Send className="h-4 w-4" />
                   {submitting ? 'AI Agents Processing...' : 'Send Enquiry to Store'}
@@ -453,12 +453,12 @@ export default function StorefrontPage() {
 
             {/* Live AI Response / Workflow Card */}
             {activeEnquiry && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+              <div className="rounded-2xl border border-beige-border bg-ivory p-5 shadow-sm space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                  <span className="text-xs font-bold uppercase tracking-wider text-sage">
                     Enquiry Status
                   </span>
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 capitalize">
+                  <span className="rounded-full bg-pale-sage px-2.5 py-0.5 text-xs font-semibold text-forest capitalize">
                     {activeEnquiry.status.replace(/_/g, ' ')}
                   </span>
                 </div>
@@ -475,7 +475,7 @@ export default function StorefrontPage() {
                         value={clarificationReply}
                         onChange={(e) => setClarificationReply(e.target.value)}
                         placeholder="Reply with product & quantity..."
-                        className="flex-1 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs focus:outline-none"
+                        className="flex-1 rounded-lg border border-amber-300 bg-ivory px-3 py-1.5 text-xs focus:outline-none"
                       />
                       <button
                         type="submit"
@@ -525,16 +525,16 @@ export default function StorefrontPage() {
                 )}
 
                 {activeQuote && (
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 space-y-3">
+                  <div className="rounded-xl border border-sage/35 bg-pale-sage/50 p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-indigo-900">
+                      <span className="text-xs font-bold text-charcoal">
                         Quotation {activeQuote.quotationNumber}
                       </span>
-                      <span className="text-sm font-extrabold text-indigo-700">
+                      <span className="text-sm font-extrabold text-forest">
                         {formatINR(activeQuote.totalAmount)}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-muted-sage">
                       {activeQuote.status === 'pending_approval' ? (
                         <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
                           <Clock className="h-3.5 w-3.5" />
@@ -549,7 +549,7 @@ export default function StorefrontPage() {
                     </p>
                     <Link
                       to={`/quote/${activeQuote.accessToken}`}
-                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-forest px-3.5 py-2 text-xs font-semibold text-ivory hover:bg-emerald-hover"
                     >
                       Open Secure Quotation Link
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -558,16 +558,16 @@ export default function StorefrontPage() {
                 )}
 
                 {liveEvents.length > 0 && (
-                  <div className="border-t border-slate-100 pt-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="border-t border-beige-border pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-sage">
                       Live Agent Feed
                     </p>
                     <div className="mt-2 space-y-1.5 max-h-40 overflow-y-auto">
                       {liveEvents.map((ev, idx) => (
-                        <div key={ev._id || idx} className="text-xs text-slate-600 flex items-start gap-1.5">
-                          <ArrowRight className="h-3.5 w-3.5 text-indigo-500 shrink-0 mt-0.5" />
+                        <div key={ev._id || idx} className="text-xs text-muted-sage flex items-start gap-1.5">
+                          <ArrowRight className="h-3.5 w-3.5 text-forest shrink-0 mt-0.5" />
                           <span>
-                            <strong className="text-slate-800">{ev.agentName}:</strong> {ev.title}
+                            <strong className="text-charcoal">{ev.agentName}:</strong> {ev.title}
                           </span>
                         </div>
                       ))}
